@@ -120,10 +120,10 @@ function StayDetailContent({ stay, initialPhoto }: { stay: Stay; initialPhoto: n
           </View>
         </Reveal>
 
-        <Reveal delay={80}><View style={{ backgroundColor: colors.action, borderRadius: 16, borderCurve: 'continuous', padding: 18, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <Reveal delay={80}><View style={{ backgroundColor: stay.bookable ? colors.action : colors.brand, borderRadius: 16, borderCurve: 'continuous', padding: 18, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <View style={{ flex: 1, gap: 6 }}>
-            <Text style={{ fontFamily: fonts.bold, fontSize: 19, lineHeight: 25, color: colors.white }}>Book for just ₹{bookingFee}</Text>
-            <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 19, color: 'rgba(255,255,255,0.9)' }}>Pay the ₹{bookingFee} booking fee now and the rest at the stay. The exact address and directions unlock as soon as you book.</Text>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 19, lineHeight: 25, color: colors.white }}>{stay.bookable ? `Book for just ₹${bookingFee}` : 'Coming soon to VagaGo'}</Text>
+            <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 19, color: 'rgba(255,255,255,0.9)' }}>{stay.bookable ? `Pay the ₹${bookingFee} booking fee now and the rest at the stay. The exact address and directions unlock as soon as you book.` : 'This stay is joining VagaGo. Booking opens here soon.'}</Text>
           </View>
           <Image source={brandMark} accessible={false} contentFit="contain" style={{ width: 62, height: 47 }} />
         </View></Reveal>
@@ -186,7 +186,7 @@ function StayDetailContent({ stay, initialPhoto }: { stay: Stay; initialPhoto: n
           <DealPrice rate={selected.nightlyRate} compareAtRate={selected.compareAtRate} size={24} showDiscount={false} />
           <AppText style={{ fontSize: 13, lineHeight: 18, color: colors.pine, fontFamily: fonts.medium }}>+ taxes & fees</AppText>
         </View>
-        <Button label="Book now" tone="book" onPress={bookStay} disabled={Boolean(error)} icon={null} style={{ minHeight: 52, borderRadius: 12, paddingHorizontal: 18 }} />
+        <Button label={stay.bookable ? 'Book now' : 'Opening soon'} tone="book" onPress={bookStay} disabled={Boolean(error) || !stay.bookable} icon={null} style={{ minHeight: 52, borderRadius: 12, paddingHorizontal: 18 }} />
       </View>
     </View>
   </Reveal>;

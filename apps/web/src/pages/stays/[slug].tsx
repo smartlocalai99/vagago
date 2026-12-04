@@ -155,8 +155,8 @@ function BookingBox({ stay, room, rooms, onRoom, initial }: { stay: Listing; roo
       <div className="flex justify-between"><span className="text-muted">Booking fee <span className="font-semibold text-save">flat</span></span><span className="tabular-nums">{money(bookingFeePaise)}</span></div>
       <div className="flex justify-between font-bold"><span>Estimated total</span><span className="tabular-nums">{money(room.rate * nights + bookingFeePaise)}</span></div>
     </div> : null}
-    <button onClick={reserve} disabled={blocked} className="mt-5 min-h-14 w-full rounded-xl bg-action text-[16px] font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-40">Book now & pay at stay</button>
-    <p className="mt-2.5 text-center text-[13px] text-muted">You won’t pay anything now.</p>
+    <button onClick={reserve} disabled={blocked || !stay.bookable} className="mt-5 min-h-14 w-full rounded-xl bg-action text-[16px] font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-40">{stay.bookable ? 'Book now & pay at stay' : 'Booking opens soon'}</button>
+    <p className="mt-2.5 text-center text-[13px] text-muted">{stay.bookable ? 'You won’t pay anything now.' : 'This stay is joining VagaGo. Booking opens here soon.'}</p>
   </div>;
 }
 
@@ -201,8 +201,8 @@ export default function StayPage({ stay, places }: Props) {
           </section> : null}
 
           <section className="rounded-2xl bg-forest p-6 text-white">
-            <h2 className="text-[20px] font-bold">Book now, pay at the stay</h2>
-            <p className="mt-1.5 max-w-[60ch] text-[15px] leading-6 text-white/80">No advance payment. The exact address, directions and the host’s number unlock as soon as you book.</p>
+            <h2 className="text-[20px] font-bold">{stay.bookable ? 'Book now, pay at the stay' : 'Coming soon to VagaGo'}</h2>
+            <p className="mt-1.5 max-w-[60ch] text-[15px] leading-6 text-white/80">{stay.bookable ? 'No advance payment. The exact address, directions and the host’s number unlock as soon as you book.' : 'This stay is joining VagaGo. Booking opens here soon.'}</p>
           </section>
 
           {stay.amenities.length ? <section>
@@ -279,7 +279,7 @@ export default function StayPage({ stay, places }: Props) {
 
     <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-4 border-t border-line bg-white px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] lg:hidden">
       <div><DealPrice rate={room.rate} compareAt={room.compareAt} size="md" /><p className="text-[13px] text-action">+ taxes & fees</p></div>
-      <a href="#book" className="rounded-xl bg-action px-5 py-3.5 text-[15px] font-bold text-white">Book now</a>
+      <a href="#book" className={`rounded-xl bg-action px-5 py-3.5 text-[15px] font-bold text-white ${stay.bookable ? '' : 'opacity-40'}`}>{stay.bookable ? 'Book now' : 'Opening soon'}</a>
     </div>
   </SiteLayout>;
 }

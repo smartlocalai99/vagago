@@ -289,6 +289,16 @@ export function PublishStep({ hotel, onError, onJump }: StepProps & { onJump: (s
       </> : hotel.status === 'suspended' ? <Button type="button" disabled={busy} onClick={() => void setStatus('published')}>Reinstate and publish</Button>
         : <Button type="button" disabled={busy || !ready} onClick={() => void setStatus('published')}>{ready ? 'Publish to the app' : 'Complete the checklist to publish'}</Button>}
     </div>
+    <label className="mt-6 flex cursor-pointer items-center gap-3 rounded-2xl border border-line p-4">
+      <div className="min-w-0 flex-1">
+        <p className="text-[15px] font-bold">Accept bookings</p>
+        <p className="mt-0.5 text-[13px] leading-5 text-muted">{hotel.accepts_bookings ? 'Guests can book this hotel.' : 'Guests can see this hotel, but the button says “Booking opens soon”. Turn on once the owner has signed.'}</p>
+      </div>
+      <input type="checkbox" role="switch" checked={hotel.accepts_bookings} disabled={busy}
+        onChange={(event) => { const on = event.target.checked; setBusy(true); onError(null); void updateProperty(hotel.id, { accepts_bookings: on }).catch((caught) => onError(message(caught, 'Couldn’t change bookings.'))).finally(() => setBusy(false)); }}
+        className="peer sr-only" />
+      <span aria-hidden className="relative h-7 w-12 shrink-0 rounded-full bg-line transition-colors peer-checked:bg-ok after:absolute after:top-1 after:left-1 after:size-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-5" />
+    </label>
     <DeleteHotel hotel={hotel} onError={onError} />
   </div>;
 }

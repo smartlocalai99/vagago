@@ -51,5 +51,7 @@ export type Stay = {
   rules: { key: string; allowed: boolean; label: string }[];
   houseRules: string;
   cancellationPolicy: string;
+  // False while a listing is shown before the owner joins: visible, but not bookable.
+  bookable: boolean;
 };
 export type Coordinates = { latitude: number; longitude: number };
