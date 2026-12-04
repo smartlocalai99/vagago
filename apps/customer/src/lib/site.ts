@@ -6,8 +6,12 @@ const photographed = new Set(['vagamon-meadows', 'vagamon-pine-forest', 'vagamon
   'marmala-waterfalls', 'illikkal-kallu', 'ilaveezhapoonchira', 'paragliding-point']);
 export const placePhotoUrl = (slug: string) => photographed.has(slug) ? `${siteUrl}/places/${slug}.jpg` : null;
 
-// Amenities with a real photo use it; the rest fall back to a drawn illustration.
-const photoByName: [RegExp, string][] = [[/wi-?fi/i, 'wifi'], [/parking/i, 'parking'], [/balcony|deck|view/i, 'view'], [/breakfast/i, 'breakfast'], [/campfire|bonfire/i, 'campfire']];
+// Every amenity shows a real photo (credits in public/amenities/credits.json); the drawing is only a last resort for new ones.
+const photoByName: [RegExp, string][] = [
+  [/wi-?fi/i, 'wifi'], [/parking/i, 'parking'], [/balcony|deck|view|sit-out/i, 'view'], [/breakfast/i, 'breakfast'], [/campfire|bonfire/i, 'campfire'],
+  [/garden/i, 'garden'], [/dining/i, 'dining'], [/kitchenette/i, 'kitchenette'], [/kitchen|coffee/i, 'kitchen'], [/hot water|shower/i, 'shower'],
+  [/pet/i, 'pets'], [/power/i, 'power'],
+];
 const artByName: [RegExp, string][] = [
   [/kitchen|coffee/i, 'cup'], [/hot water|shower/i, 'water'], [/garden/i, 'plant'], [/pet/i, 'paw'], [/power/i, 'bolt'],
 ];

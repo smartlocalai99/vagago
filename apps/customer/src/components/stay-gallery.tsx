@@ -9,9 +9,9 @@ import { colors, fonts } from '@/theme';
 import type { Stay } from '@/types';
 
 // compact: a card gallery with dots. aspectRatio sets its shape (default 1.7); radius rounds it.
-type GalleryProps = { stay: Stay; compact?: boolean; aspectRatio?: number; radius?: number; topInset?: number; onOpen?: () => void; initialIndex?: number; onIndexChange?: (index: number) => void };
+type GalleryProps = { stay: Stay; compact?: boolean; aspectRatio?: number; radius?: number; topInset?: number; onOpen?: () => void; onPressIn?: () => void; onPressOut?: () => void; initialIndex?: number; onIndexChange?: (index: number) => void };
 
-function Gallery({ stay, compact = false, aspectRatio = 1.7, radius = 0, topInset = 0, onOpen, initialIndex = 0, onIndexChange }: GalleryProps) {
+function Gallery({ stay, compact = false, aspectRatio = 1.7, radius = 0, topInset = 0, onOpen, onPressIn, onPressOut, initialIndex = 0, onIndexChange }: GalleryProps) {
   const photos = stay.gallery.length ? stay.gallery : [stay.image];
   const startIndex = Math.min(Math.max(initialIndex, 0), photos.length - 1);
   const gallery = useRef<ScrollView>(null);
@@ -102,7 +102,7 @@ function Gallery({ stay, compact = false, aspectRatio = 1.7, radius = 0, topInse
       onScroll={trackScroll} scrollEventThrottle={16} onMomentumScrollEnd={trackScroll}
       onScrollBeginDrag={pause} onTouchStart={pause} onPointerDown={pause}
       style={{ flex: 1 }}>
-      {photos.map((photo, index) => onOpen ? <Pressable key={index} onPress={onOpen} onPressIn={pause}
+      {photos.map((photo, index) => onOpen ? <Pressable key={index} onPress={onOpen} onPressIn={() => { pause(); onPressIn?.(); }} onPressOut={onPressOut} unstable_pressDelay={90}
         accessibilityRole="button" accessibilityLabel={`View ${stay.name}, photo ${index + 1} of ${photos.length}`}
         style={{ width, height: '100%' }}>
         <Image source={photo} contentFit="cover" cachePolicy="memory-disk" transition={150} recyclingKey={`${stay.id}-${index}`} style={{ width: '100%', height: '100%' }} accessible={false} />
@@ -132,7 +132,7 @@ function Gallery({ stay, compact = false, aspectRatio = 1.7, radius = 0, topInse
 
 const maxDots = 5;
 
-// Position only: the whole card is one button, so photos change by swiping. At most five dots
+// Position only (photos change by swiping). At most five dots
 // show; the window slides with the photo and the dots at a cut-off edge are smaller.
 function Dots({ count, selected }: { count: number; selected: number }) {
   const start = Math.max(0, Math.min(selected - Math.floor(maxDots / 2), count - maxDots));

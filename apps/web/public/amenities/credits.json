@@ -38,5 +38,61 @@
     "license": "CC BY 2.0",
     "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
     "source": "https://www.flickr.com/photos/64684255@N00/15185128597"
+  },
+  "garden": {
+    "label": "Private garden",
+    "title": "Cottage garden border at Boreham, Essex, England.jpg",
+    "author": "Acabashi",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Cottage_garden_border_at_Boreham,_Essex,_England.jpg"
+  },
+  "dining": {
+    "label": "Dining space",
+    "title": "Modern dining area with stylish table and chairs in cozy interior design.jpg",
+    "author": "Shixart1985",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Modern_dining_area_with_stylish_table_and_chairs_in_cozy_interior_design.jpg"
+  },
+  "kitchen": {
+    "label": "Kitchen",
+    "title": "Modern kitchen and dining area with stylish furnishings and natural light in a contemporary home setting.jpg",
+    "author": "Shixart1985",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Modern_kitchen_and_dining_area_with_stylish_furnishings_and_natural_light_in_a_contemporary_home_setting.jpg"
+  },
+  "kitchenette": {
+    "label": "Kitchenette",
+    "title": "Kitchen in a room in the Manor Apartment Hotel July 2018.jpg",
+    "author": "Nick-D",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Kitchen_in_a_room_in_the_Manor_Apartment_Hotel_July_2018.jpg"
+  },
+  "shower": {
+    "label": "Hot water",
+    "title": "DZ6 0462 A clean marble-tiled hotel bathroom with a granite sink countertop large mirror and a shower tucked behind a curved curtain rod.jpg",
+    "author": "PattayaPatrol",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:DZ6_0462_A_clean_marble-tiled_hotel_bathroom_with_a_granite_sink_countertop_large_mirror_and_a_shower_tucked_behind_a_curved_curtain_rod.jpg"
+  },
+  "pets": {
+    "label": "Pets allowed",
+    "title": "Golden retriever relaxing in a garden filled with vegetables during a sunny afternoon.jpg",
+    "author": "Shixart1985",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Golden_retriever_relaxing_in_a_garden_filled_with_vegetables_during_a_sunny_afternoon.jpg"
+  },
+  "power": {
+    "label": "Power backup",
+    "title": "Caterpillar (Olympian) Generator Set.jpg",
+    "author": "Gregsedits",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Caterpillar_(Olympian)_Generator_Set.jpg"
   }
 }

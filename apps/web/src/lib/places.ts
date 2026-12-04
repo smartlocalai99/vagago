@@ -9,8 +9,12 @@ export const placeCredits = credits as Record<string, PhotoCredit>;
 export const placePhoto = (slug: string) => placeCredits[slug] ? `/places/${slug}.jpg` : null;
 export const amenityCredits = amenityPhotoCredits as Record<string, PhotoCredit>;
 
-// Amenities with a real photo use it; the rest fall back to a drawn illustration.
-const photoByName: [RegExp, string][] = [[/wi-?fi/i, 'wifi'], [/parking/i, 'parking'], [/balcony|deck|view/i, 'view'], [/breakfast/i, 'breakfast'], [/campfire|bonfire/i, 'campfire']];
+// Every amenity shows a real photo (credits in public/amenities/credits.json); the drawing is only a last resort for new ones.
+const photoByName: [RegExp, string][] = [
+  [/wi-?fi/i, 'wifi'], [/parking/i, 'parking'], [/balcony|deck|view|sit-out/i, 'view'], [/breakfast/i, 'breakfast'], [/campfire|bonfire/i, 'campfire'],
+  [/garden/i, 'garden'], [/dining/i, 'dining'], [/kitchenette/i, 'kitchenette'], [/kitchen|coffee/i, 'kitchen'], [/hot water|shower/i, 'shower'],
+  [/pet/i, 'pets'], [/power/i, 'power'],
+];
 const artByIcon: Record<string, string> = { wifi: 'wifi', car: 'parking', coffee: 'cup', flame: 'campfire', mountain: 'hills', leaf: 'plant', home: 'chair', heart: 'paw' };
 export function amenityArt(name: string, icon: string | null): { src: string; photo: boolean } {
   const photo = photoByName.find(([pattern]) => pattern.test(name))?.[1];

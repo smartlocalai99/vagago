@@ -36,8 +36,10 @@ export default function Explore() {
   const [sort, setSort] = useState<SortId>('recommended');
   const [sorting, setSorting] = useState(false);
   const results = sortStays(matchStays(stays, draft), sort);
-  const deals = draft.query ? [] : results.filter((stay) => discountPercent(stay.nightlyRate, stay.compareAtRate) > 0)
+  // Biggest discounts first; when no stay has a discount, the best-value stays (lowest price) instead.
+  const discounted = results.filter((stay) => discountPercent(stay.nightlyRate, stay.compareAtRate) > 0)
     .sort((a, b) => discountPercent(b.nightlyRate, b.compareAtRate) - discountPercent(a.nightlyRate, a.compareAtRate) || a.nightlyRate - b.nightlyRate);
+  const deals = draft.query ? [] : (discounted.length >= 2 ? discounted : [...results].sort((a, b) => a.nightlyRate - b.nightlyRate)).slice(0, 8);
   // Opening a stay slides this screen slightly left while the stay page fades in; returning brings it back.
   const leave = useSharedValue(0);
   const leaveList = useCallback(() => leave.set(withTiming(-50, { duration: 340, easing: swap })), [leave]);

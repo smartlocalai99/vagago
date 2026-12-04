@@ -31,6 +31,16 @@ export function Reveal({ children, delay = 0, duration = 520, from = 'below', st
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
+// The press shrink as a hook, for cards made of several touch targets (a swipeable photo and
+// the details below it) that should all shrink the whole card.
+export function usePressScale(scaleTo = 0.96) {
+  const scale = useSharedValue(1);
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
+  const onPressIn = () => scale.set(withTiming(scaleTo, { duration: 140, easing: Easing.out(Easing.quad) }));
+  const onPressOut = () => scale.set(withTiming(1, { duration: 260, easing: ease }));
+  return { style, onPressIn, onPressOut };
+}
+
 // Shrinks while held and eases back on release, like the cards in the reference.
 export function PressScale({ children, style, scaleTo = 0.94, onPressIn, onPressOut, ...props }: Omit<PressableProps, 'style'> & { style?: StyleProp<ViewStyle>; scaleTo?: number; children: ReactNode }) {
   const scale = useSharedValue(1);
