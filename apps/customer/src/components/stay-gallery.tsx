@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, AppState, Pressable, ScrollView, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { Image } from 'expo-image';
+import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useIsFocused } from 'expo-router';
 import { Icon } from '@/components/icon';
 import { colors, fonts } from '@/theme';
 import type { Stay } from '@/types';
 
-type GalleryProps = { stay: Stay; compact?: boolean; topInset?: number; onOpen?: () => void; initialIndex?: number; onIndexChange?: (index: number) => void };
+// compact: a card gallery with dots. aspectRatio sets its shape (default 1.7); radius rounds it.
+type GalleryProps = { stay: Stay; compact?: boolean; aspectRatio?: number; radius?: number; topInset?: number; onOpen?: () => void; initialIndex?: number; onIndexChange?: (index: number) => void };
 
-function Gallery({ stay, compact = false, topInset = 0, onOpen, initialIndex = 0, onIndexChange }: GalleryProps) {
+function Gallery({ stay, compact = false, aspectRatio = 1.7, radius = 0, topInset = 0, onOpen, initialIndex = 0, onIndexChange }: GalleryProps) {
   const photos = stay.gallery.length ? stay.gallery : [stay.image];
   const startIndex = Math.min(Math.max(initialIndex, 0), photos.length - 1);
   const gallery = useRef<ScrollView>(null);
@@ -95,8 +97,8 @@ function Gallery({ stay, compact = false, topInset = 0, onOpen, initialIndex = 0
   // Compact galleries sit inside listing cards with dots; the hero fills the top of the stay
   // page, under the status bar, with a counter and a row of thumbnails.
   return <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-    style={[{ overflow: 'hidden', backgroundColor: colors.stone }, compact ? { aspectRatio: 1.7 } : { height: width * 0.92 + topInset }]}>
-    {width > 0 ? <ScrollView {...webInteractionProps} ref={gallery} horizontal pagingEnabled showsHorizontalScrollIndicator={false}
+    style={[{ overflow: 'hidden', backgroundColor: colors.stone, borderRadius: radius, borderCurve: 'continuous' }, compact ? { aspectRatio } : { height: width * 0.92 + topInset }]}>
+    {width > 0 ? <ScrollView {...webInteractionProps} ref={gallery} horizontal pagingEnabled showsHorizontalScrollIndicator={false} bounces={!compact} nestedScrollEnabled
       onScroll={trackScroll} scrollEventThrottle={16} onMomentumScrollEnd={trackScroll}
       onScrollBeginDrag={pause} onTouchStart={pause} onPointerDown={pause}
       style={{ flex: 1 }}>
@@ -124,11 +126,33 @@ function Gallery({ stay, compact = false, topInset = 0, onOpen, initialIndex = 0
       </ScrollView> : null}
     </> : null}
 
-    {compact && hasSlides ? <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', bottom: 12, alignSelf: 'center', flexDirection: 'row', gap: 6 }}>
-      {/* Position only: the whole card is one button, so photos change by swiping. */}
-      {photos.map((_, index) => <View key={index} style={{ width: selected === index ? 8 : 6, height: selected === index ? 8 : 6, borderRadius: 4, alignSelf: 'center', backgroundColor: selected === index ? colors.white : 'rgba(255,255,255,0.6)', boxShadow: '0 1px 4px rgba(0,0,0,0.25)' }} />)}
-    </View> : null}
+    {compact && hasSlides ? <Dots count={photos.length} selected={selected} /> : null}
   </View>;
+}
+
+const maxDots = 5;
+
+// Position only: the whole card is one button, so photos change by swiping. At most five dots
+// show; the window slides with the photo and the dots at a cut-off edge are smaller.
+function Dots({ count, selected }: { count: number; selected: number }) {
+  const start = Math.max(0, Math.min(selected - Math.floor(maxDots / 2), count - maxDots));
+  const visible = Array.from({ length: Math.min(count, maxDots) }, (_, offset) => start + offset);
+  return <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+    style={{ position: 'absolute', bottom: 10, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 7, paddingVertical: 5, borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.22)' }}>
+    {visible.map((index, position) => {
+      const edge = (position === 0 && index > 0) || (position === visible.length - 1 && index < count - 1);
+      return <Dot key={index} active={index === selected} small={edge} />;
+    })}
+  </View>;
+}
+
+function Dot({ active, small }: { active: boolean; small: boolean }) {
+  const style = useAnimatedStyle(() => ({
+    width: withTiming(active ? 16 : small ? 4 : 6, { duration: 220 }),
+    height: withTiming(small && !active ? 4 : 6, { duration: 220 }),
+    opacity: withTiming(active ? 1 : 0.7, { duration: 220 }),
+  }));
+  return <Animated.View style={[{ borderRadius: 3, backgroundColor: colors.white }, style]} />;
 }
 
 export function StayGallery(props: GalleryProps) {

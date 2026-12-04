@@ -1,9 +1,10 @@
 import { Text, useWindowDimensions, View } from 'react-native';
-import { Image } from 'expo-image';
+import { useCallback, useRef } from 'react';
 import { router } from 'expo-router';
 import Animated, { Extrapolation, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { PressScale, useLeaveList } from '@/components/motion';
 import { Icon } from '@/components/icon';
+import { StayGallery } from '@/components/stay-gallery';
 import { money } from '@/data/stays';
 import { discountPercent } from '@/data/search';
 import { colors, fonts } from '@/theme';
@@ -12,6 +13,8 @@ import type { Stay } from '@/types';
 function DealCard({ stay, offsets, index, scrollX, width }: { stay: Stay; offsets: number[]; index: number; scrollX: SharedValue<number>; width: number }) {
   const leaveList = useLeaveList();
   const discount = discountPercent(stay.nightlyRate, stay.compareAtRate);
+  const photoIndex = useRef(0);
+  const onIndexChange = useCallback((index: number) => { photoIndex.current = index; }, []);
   // The centred card is full size; neighbours shrink and dim as they move away.
   const style = useAnimatedStyle(() => {
     const at = offsets[index];
@@ -22,12 +25,12 @@ function DealCard({ stay, offsets, index, scrollX, width }: { stay: Stay; offset
   });
   return <Animated.View style={[{ width }, style]}>
     <PressScale accessibilityRole="button" accessibilityLabel={`${stay.name}, ${money(stay.nightlyRate)} per night${discount ? `, ${discount}% off` : ''}`}
-      onPress={() => { leaveList(); router.push(`/stay/${stay.id}`); }}
+      onPress={() => { leaveList(); router.push(`/stay/${stay.id}?photo=${photoIndex.current}`); }}
       style={{ backgroundColor: colors.white, borderRadius: 24, borderCurve: 'continuous', padding: 10, boxShadow: '0 6px 22px rgba(0,0,0,0.10)' }}>
       <View>
-        <Image source={stay.image} contentFit="cover" cachePolicy="memory-disk" transition={200} accessible={false}
-          style={{ width: '100%', aspectRatio: 1.25, borderRadius: 18, backgroundColor: colors.stone }} />
-        {discount ? <View style={{ position: 'absolute', top: 10, right: 10, backgroundColor: colors.save, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5 }}>
+        {/* Swipe the photo to see more; past the last photo the swipe moves to the next card. */}
+        <StayGallery stay={stay} compact aspectRatio={1.25} radius={18} onIndexChange={onIndexChange} />
+        {discount ? <View pointerEvents="none" style={{ position: 'absolute', top: 10, right: 10, backgroundColor: colors.save, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5 }}>
           <Text style={{ fontFamily: fonts.bold, fontSize: 12, color: colors.white }}>{discount}% off</Text>
         </View> : null}
       </View>

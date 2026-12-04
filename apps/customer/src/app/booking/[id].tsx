@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
-import { Image } from 'expo-image';
+import { StayGallery } from '@/components/stay-gallery';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, EmptyState, Heading, Page } from '@/components/ui';
@@ -66,7 +66,7 @@ export default function BookingDetails() {
     {!active && !confirmed ? <View style={{ backgroundColor: booking.status === 'completed' ? colors.canvas : colors.softError, paddingHorizontal: 20, paddingVertical: 14 }}>
       <AppText style={{ color: booking.status === 'completed' ? colors.ink : colors.error, fontFamily: fonts.semibold, fontSize: 13 }}>{statusLabels[booking.status]}</AppText>
     </View> : null}
-    {stay ? <Image source={stay.image} contentFit="cover" cachePolicy="memory-disk" style={{ width: '100%', aspectRatio: 1.6, backgroundColor: colors.stone }} accessibilityLabel={`${stay.name} photo`} /> : null}
+    {stay ? <StayGallery stay={stay} compact aspectRatio={1.6} /> : null}
     <View style={{ paddingHorizontal: 20, paddingTop: 18, gap: 26 }}>
       <View style={{ gap: 4 }}>
         <Heading size={24}>{stay?.name ?? 'Your stay'}</Heading>
