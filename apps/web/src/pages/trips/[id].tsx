@@ -1,12 +1,13 @@
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Icon } from '@/components/icons';
 import { SiteLayout } from '@/components/site/layout';
 import { ReviewForm } from '@/components/site/review-form';
 import { TripStatus } from '@/components/site/trip-status';
 import { fullDate, money, todayInIndia } from '@/lib/format';
-import { guest, hasGuestSession, tripColumns, type Trip } from '@/lib/guest';
+import { guest, hasGuestSession, isLapsedHold, tripColumns, tripPayment, type Trip } from '@/lib/guest';
+import { callPayments, clockText, openCheckout, paymentMethodLabel, secondsUntil, verifyPayment, type CheckoutOptions } from '@/lib/payments';
 import { photoUrl, type Place } from '@/lib/listings';
 import { placePhoto } from '@/lib/places';
 import { formatDrive, formatKm, nearby } from '@/lib/trip';
@@ -22,6 +23,26 @@ export default function TripPage() {
   const [places, setPlaces] = useState<Place[]>([]);
   const [cancelling, setCancelling] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const [paying, setPaying] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  const held = trip?.status === 'pending_payment';
+
+  const reload = useCallback(async () => {
+    if (!id) return null;
+    const { data } = await guest().from('reservations').select(tripColumns).eq('id', id).maybeSingle();
+    const next = (data as unknown as Trip | null) ?? null;
+    if (next) setTrip(next);
+    return next;
+  }, [id]);
+
+  // While the rooms are held: a live countdown, and a check every few seconds in case the
+  // payment was completed elsewhere (the webhook confirms it).
+  useEffect(() => {
+    if (!held) return;
+    const tick = setInterval(() => setNow(Date.now()), 1000);
+    const check = setInterval(() => void reload(), 5000);
+    return () => { clearInterval(tick); clearInterval(check); };
+  }, [held, reload]);
 
   useEffect(() => {
     if (!router.isReady) return;
@@ -42,13 +63,38 @@ export default function TripPage() {
   }, [router.isReady, id]);
 
   const cancel = async () => {
-    if (!trip || !window.confirm('Cancel this booking?')) return;
+    const paid = trip && tripPayment(trip)?.status === 'succeeded';
+    if (!trip || !window.confirm(`Cancel this booking?${paid ? ` Your ${money(trip.booking_fee_paise)} booking fee is refunded to how you paid.` : ''}`)) return;
     setCancelling(true);
     setFailure(null);
-    const { data, error } = await guest().rpc('cancel_reservation', { p_reservation_id: trip.id });
-    if (error || !data) setFailure('Couldn’t cancel this booking. Please try again.');
-    else setTrip({ ...trip, status: data.status });
+    try {
+      // Through the payments server, which refunds the booking fee (free cancellation).
+      await callPayments({ action: 'cancel', reservationId: trip.id });
+    } catch (caught) {
+      setFailure(caught instanceof Error && /started/.test(caught.message) ? caught.message : 'Couldn’t cancel this booking. Please try again.');
+    }
+    await reload();
     setCancelling(false);
+  };
+
+  // Reopens Razorpay for a booking whose rooms are still held.
+  const pay = async () => {
+    if (!trip) return;
+    setPaying(true);
+    setFailure(null);
+    try {
+      const resumed = await callPayments<{ status?: string; checkout?: CheckoutOptions }>({ action: 'resume', reservationId: trip.id });
+      if (resumed.checkout) {
+        const outcome = await openCheckout(resumed.checkout, secondsUntil(trip.hold_expires_at));
+        if (outcome.kind === 'failed') setFailure(`Payment didn’t go through. ${outcome.message} No money was taken.`);
+        if (outcome.kind === 'paid') await verifyPayment(outcome.result).catch(() => null);
+      }
+    } catch (caught) {
+      setFailure(caught instanceof Error ? caught.message : 'Couldn’t open the payment. Please try again.');
+    }
+    const next = await reload();
+    if (next?.status === 'confirmed') void router.replace(`/trips/${next.id}/?new=1`, undefined, { shallow: true });
+    setPaying(false);
   };
 
   if (trip === undefined) return <SiteLayout title="Your booking" description="Your VagaGo booking."><div className="grid min-h-[50vh] place-items-center"><div className="size-8 animate-spin rounded-full border-2 border-forest border-t-transparent" /></div></SiteLayout>;
@@ -61,6 +107,11 @@ export default function TripPage() {
   </SiteLayout>;
 
   const active = trip.status === 'confirmed' || trip.status === 'checked_in';
+  const payment = tripPayment(trip);
+  const feePaid = payment?.status === 'succeeded';
+  const lapsed = isLapsedHold(trip, now);
+  const holdLeft = held ? secondsUntil(trip.hold_expires_at, now) : 0;
+  const method = paymentMethodLabel(payment?.method);
   const cover = [...(trip.properties?.property_photos ?? [])].sort((a, b) => a.sort_order - b.sort_order)[0];
   const destination = address ? `${address.latitude},${address.longitude}` : '';
   const near = address ? nearby(address, places) : [];
@@ -70,7 +121,27 @@ export default function TripPage() {
       <Link href="/trips/" className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-muted hover:text-ink"><Icon name="back" size={18} />My bookings</Link>
       {justBooked && trip.status === 'confirmed' ? <div role="status" className="mt-5 flex items-center gap-4 rounded-2xl bg-save-soft p-5 text-save">
         <span className="grid size-11 shrink-0 place-items-center rounded-full bg-save text-white"><Icon name="check" /></span>
-        <div><p className="text-[18px] font-bold">Booking confirmed</p><p className="text-[15px]">Your exact address and directions are below. Pay at the stay when you check in.</p></div>
+        <div><p className="text-[18px] font-bold">Booking confirmed</p><p className="text-[15px]">Your exact address and directions are below. Pay the rest at the stay when you check in.</p></div>
+      </div> : null}
+
+      {held && !lapsed ? <div className="mt-5 rounded-2xl bg-warn-soft p-5 text-warn">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div><p className="text-[18px] font-bold">Complete your payment</p><p className="text-[15px] text-ink">Your room is held until the timer ends. The booking is confirmed once you pay.</p></div>
+          <p className="text-[26px] font-extrabold tabular-nums" aria-label={`${Math.floor(holdLeft / 60)} minutes ${holdLeft % 60} seconds left`}>{clockText(holdLeft)}</p>
+        </div>
+        <button onClick={() => void pay()} disabled={paying} className="mt-4 inline-flex min-h-13 w-full items-center justify-center gap-2 rounded-xl bg-action px-5 text-[16px] font-bold text-white hover:opacity-90 disabled:opacity-50"><Icon name="lock" size={18} />{paying ? 'Opening payment…' : `Pay ${money(trip.booking_fee_paise)}`}</button>
+        {failure ? <p role="alert" className="mt-3 rounded-xl bg-white p-3 text-[15px] text-danger">{failure}</p> : null}
+      </div> : null}
+      {lapsed ? <div className="mt-5 rounded-2xl bg-surface p-5">
+        <p className="text-[18px] font-bold">Not booked</p>
+        <p className="text-[15px] text-muted">The payment wasn’t completed within 15 minutes, so the room was released. No money was taken.</p>
+        {trip.properties ? <Link href={`/stays/${trip.properties.slug}/`} className="mt-4 inline-block rounded-xl bg-forest px-5 py-3 text-[15px] font-bold text-white">Book again</Link> : null}
+      </div> : null}
+      {trip.status === 'cancelled' ? <div className="mt-5 rounded-2xl bg-danger-soft p-5 text-danger">
+        <p className="text-[18px] font-bold">Booking cancelled</p>
+        {trip.cancellation_reason ? <p className="text-[15px]">{trip.cancellation_reason}</p> : null}
+        {payment?.status === 'refunded' && !trip.cancellation_reason?.includes('refunded') ? <p className="text-[15px]">{money(trip.booking_fee_paise)} booking fee refunded. It reaches your account in 5–7 working days.</p> : null}
+        {feePaid ? <p className="text-[15px]">Your {money(trip.booking_fee_paise)} refund is being processed.</p> : null}
       </div> : null}
 
       <div className="mt-6 overflow-hidden rounded-2xl border border-line">
@@ -78,15 +149,21 @@ export default function TripPage() {
         <div className="p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div><h1 className="text-[26px] font-extrabold tracking-[-0.02em]">{trip.properties?.name ?? 'Your stay'}</h1><p className="text-[15px] text-muted">Booking {trip.reference}</p></div>
-            <TripStatus status={trip.status} />
+            <TripStatus status={lapsed ? 'expired' : trip.status} />
           </div>
           <dl className="mt-5 grid gap-4 border-t border-line pt-5 text-[15px] sm:grid-cols-3">
             <div><dt className="text-muted">Check-in</dt><dd className="font-bold">{fullDate(trip.check_in)}</dd></div>
             <div><dt className="text-muted">Check-out</dt><dd className="font-bold">{fullDate(trip.check_out)}</dd></div>
             <div><dt className="text-muted">Guests</dt><dd className="font-bold">{trip.guests}, booked by {trip.guest_name}</dd></div>
           </dl>
-          <div className="mt-5 flex items-baseline justify-between border-t border-line pt-5"><span className="font-bold">Pay at check-in</span><span className="text-[22px] font-extrabold tabular-nums">{money(trip.total_paise)}</span></div>
-          <p className="text-[13px] text-muted">Plus taxes and fees charged by the property.</p>
+          {feePaid || payment?.status === 'refunded' ? <div className="mt-5 border-t border-line pt-5 text-[15px]">
+            <div className="flex items-center justify-between gap-3 font-semibold text-ok"><span className="inline-flex items-center gap-2"><Icon name={feePaid ? 'check' : 'cash'} size={18} />{feePaid ? `Booking fee paid${method ? ` by ${method}` : ''}` : 'Booking fee refunded'}</span><span className="tabular-nums">{money(trip.booking_fee_paise)}</span></div>
+            {payment?.provider_reference ? <p className="mt-1 text-[13px] text-muted">Payment ID {payment.provider_reference}</p> : null}
+          </div> : null}
+          {!lapsed && trip.status !== 'cancelled' ? <>
+            <div className="mt-5 flex items-baseline justify-between border-t border-line pt-5"><span className="font-bold">Pay at check-in</span><span className="text-[22px] font-extrabold tabular-nums">{money(feePaid || held ? trip.total_paise - trip.booking_fee_paise : trip.total_paise)}</span></div>
+            <p className="text-[13px] text-muted">UPI, card or cash at the property. Plus taxes and fees charged by the property.</p>
+          </> : null}
         </div>
       </div>
 

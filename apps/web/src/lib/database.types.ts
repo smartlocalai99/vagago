@@ -36,25 +36,6 @@ export type Database = {
         }
         Relationships: []
       }
-      app_settings: {
-        Row: {
-          key: string
-          updated_at: string
-          value: string
-        }
-        ComputedFields: never
-        Insert: {
-          key: string
-          updated_at?: string
-          value: string
-        }
-        Update: {
-          key?: string
-          updated_at?: string
-          value?: string
-        }
-        Relationships: []
-      }
       attractions: {
         Row: {
           id: string
@@ -241,37 +222,80 @@ export type Database = {
           },
         ]
       }
+      payment_events: {
+        Row: {
+          event: string
+          id: string
+          payload: NonNullable<Json>
+          received_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          event: string
+          id: string
+          payload: NonNullable<Json>
+          received_at?: string
+        }
+        Update: {
+          event?: string
+          id?: string
+          payload?: NonNullable<Json>
+          received_at?: string
+        }
+        Relationships: []
+      }
       payments: {
         Row: {
           amount_paise: number
           created_at: string
+          error_description: string | null
           id: string
+          method: string | null
+          order_id: string | null
+          paid_at: string | null
           provider: string
           provider_reference: string | null
           recorded_by: string | null
+          refund_id: string | null
+          refunded_at: string | null
           reservation_id: string
           status: string
+          updated_at: string
         }
         ComputedFields: never
         Insert: {
           amount_paise: number
           created_at?: string
+          error_description?: string | null
           id?: string
+          method?: string | null
+          order_id?: string | null
+          paid_at?: string | null
           provider: string
           provider_reference?: string | null
           recorded_by?: string | null
+          refund_id?: string | null
+          refunded_at?: string | null
           reservation_id: string
           status: string
+          updated_at?: string
         }
         Update: {
           amount_paise?: number
           created_at?: string
+          error_description?: string | null
           id?: string
+          method?: string | null
+          order_id?: string | null
+          paid_at?: string | null
           provider?: string
           provider_reference?: string | null
           recorded_by?: string | null
+          refund_id?: string | null
+          refunded_at?: string | null
           reservation_id?: string
           status?: string
+          updated_at?: string
         }
         Relationships: [
           {
@@ -689,6 +713,7 @@ export type Database = {
           guest_name: string
           guest_phone: string
           guests: number
+          hold_expires_at: string | null
           id: string
           nights: number | null
           offer_code: string | null
@@ -721,6 +746,7 @@ export type Database = {
           guest_name: string
           guest_phone: string
           guests: number
+          hold_expires_at?: string | null
           id?: string
           nights?: never
           offer_code?: string | null
@@ -752,6 +778,7 @@ export type Database = {
           guest_name?: string
           guest_phone?: string
           guests?: number
+          hold_expires_at?: string | null
           id?: string
           nights?: never
           offer_code?: string | null
@@ -978,6 +1005,7 @@ export type Database = {
           guest_name: string
           guest_phone: string
           guests: number
+          hold_expires_at: string | null
           id: string
           nights: number | null
           offer_code: string | null
@@ -1000,6 +1028,15 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      confirm_booking_payment: {
+        Args: {
+          p_amount: number
+          p_method: string
+          p_order_id: string
+          p_payment_id: string
+        }
+        Returns: Json
       }
       create_booking: {
         Args: {
@@ -1028,6 +1065,7 @@ export type Database = {
           guest_name: string
           guest_phone: string
           guests: number
+          hold_expires_at: string | null
           id: string
           nights: number | null
           offer_code: string | null
@@ -1078,6 +1116,7 @@ export type Database = {
           guest_name: string
           guest_phone: string
           guests: number
+          hold_expires_at: string | null
           id: string
           nights: number | null
           offer_code: string | null
@@ -1105,6 +1144,14 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      fail_booking_payment: {
+        Args: { p_error: string; p_order_id: string; p_payment_id: string }
+        Returns: undefined
+      }
+      record_payment_refund: {
+        Args: { p_payment_id: string; p_refund_id: string }
+        Returns: undefined
+      }
       reservation_location: {
         Args: { p_reservation_id: string }
         Returns: {
@@ -1126,25 +1173,6 @@ export type Database = {
         }
         Returns: number
       }
-      submit_booking_fee_payment: {
-        Args: { p_reference?: string; p_reservation_id: string }
-        Returns: {
-          amount_paise: number
-          created_at: string
-          id: string
-          provider: string
-          provider_reference: string | null
-          recorded_by: string | null
-          reservation_id: string
-          status: string
-        }
-        SetofOptions: {
-          from: "*"
-          to: "payments"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
       update_reservation_status: {
         Args: {
           p_reservation_id: string
@@ -1165,6 +1193,7 @@ export type Database = {
           guest_name: string
           guest_phone: string
           guests: number
+          hold_expires_at: string | null
           id: string
           nights: number | null
           offer_code: string | null
@@ -1202,6 +1231,8 @@ export type Database = {
         | "completed"
         | "cancelled"
         | "no_show"
+        | "pending_payment"
+        | "expired"
       review_status: "pending" | "published" | "hidden"
       stay_style: "cottage" | "homestay" | "villa" | "resort" | "hotel"
     }
@@ -1343,6 +1374,8 @@ export const Constants = {
         "completed",
         "cancelled",
         "no_show",
+        "pending_payment",
+        "expired",
       ],
       review_status: ["pending", "published", "hidden"],
       stay_style: ["cottage", "homestay", "villa", "resort", "hotel"],

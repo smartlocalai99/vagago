@@ -18,7 +18,7 @@ export function Highlights({ stay, gutter = 18 }: { stay: Stay; gutter?: number 
   const { width } = useWindowDimensions();
   const nearest = nearbyAttractions(stay.coordinates, useAttractions())[0];
   const items: { icon: IconName; label: string; text: string }[] = [
-    { icon: 'cash', label: 'Payment', text: 'Pay at the stay. Nothing to pay now.' },
+    { icon: 'cash', label: 'Payment', text: 'Pay ₹249 now to book, the rest at the stay.' },
     ...(nearest ? [{ icon: 'pin' as const, label: 'Top location', text: `${nearest.name} is ${formatKm(nearest.roadKm)} away, about ${formatDrive(nearest.driveMinutes)} by road.` }] : []),
     { icon: 'home', label: 'Space', text: `The whole ${stay.stayStyle} is yours, for up to ${stay.capacity} guests.` },
     { icon: 'lock', label: 'Arrival', text: 'Exact address and directions unlock as soon as you book.' },

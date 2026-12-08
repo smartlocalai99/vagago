@@ -31,12 +31,21 @@ const friendly: Record<string, string> = {
 export function bookingError(message: string) {
   const known = Object.keys(friendly).find((text) => message.includes(text));
   if (known) return friendly[known];
-  if (/unavailable right now|fits up to|past|one year ahead|1 to 30 nights/i.test(message)) return message;
-  return 'Couldn’t confirm your booking. Check your connection and try again.';
+  if (/unavailable right now|fits? up to|past|one year ahead|1 to 30 nights|payment|being set up|load the payment page/i.test(message)) return message;
+  return 'Couldn’t start your booking. Check your connection and try again.';
 }
 
-export type Trip = Pick<Database['public']['Tables']['reservations']['Row'],
-  'id' | 'reference' | 'property_id' | 'room_type_id' | 'check_in' | 'check_out' | 'nights' | 'guests' | 'total_paise' | 'status' | 'guest_name' | 'guest_phone' | 'created_at'>
-  & { properties: { name: string; slug: string; area: string; property_photos: { storage_path: string; sort_order: number }[] } | null };
+export type TripPayment = { status: 'pending' | 'succeeded' | 'failed' | 'refunded'; method: string | null; provider_reference: string | null; paid_at: string | null; created_at: string };
 
-export const tripColumns = 'id, reference, property_id, room_type_id, check_in, check_out, nights, guests, total_paise, status, guest_name, guest_phone, created_at, properties (name, slug, area, property_photos (storage_path, sort_order))';
+export type Trip = Pick<Database['public']['Tables']['reservations']['Row'],
+  'id' | 'reference' | 'property_id' | 'room_type_id' | 'check_in' | 'check_out' | 'nights' | 'guests' | 'total_paise' | 'booking_fee_paise' | 'status' | 'guest_name' | 'guest_phone' | 'created_at' | 'hold_expires_at' | 'cancellation_reason'>
+  & { properties: { name: string; slug: string; area: string; property_photos: { storage_path: string; sort_order: number }[] } | null; payments: TripPayment[] };
+
+export const tripColumns = 'id, reference, property_id, room_type_id, check_in, check_out, nights, guests, total_paise, booking_fee_paise, status, guest_name, guest_phone, created_at, hold_expires_at, cancellation_reason, properties (name, slug, area, property_photos (storage_path, sort_order)), payments (status, method, provider_reference, paid_at, created_at)';
+
+// The latest payment attempt for a booking (one order per booking, retried on the same order).
+export const tripPayment = (trip: Trip) => [...(trip.payments ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at))[0] ?? null;
+
+// Unpaid holds that ran out were never bookings.
+export const isLapsedHold = (trip: Pick<Trip, 'status' | 'hold_expires_at'>, now = Date.now()) =>
+  trip.status === 'expired' || (trip.status === 'pending_payment' && (!trip.hold_expires_at || new Date(trip.hold_expires_at).getTime() <= now));

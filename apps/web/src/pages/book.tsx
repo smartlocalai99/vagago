@@ -5,6 +5,7 @@ import { Icon } from '@/components/icons';
 import { SiteLayout } from '@/components/site/layout';
 import { fullDate, money } from '@/lib/format';
 import { bookingError, ensureGuest, guest } from '@/lib/guest';
+import { callPayments, clockText, openCheckout, secondsUntil, verifyPayment, type CheckoutOptions, type HeldReservation } from '@/lib/payments';
 import { bookingFeePaise, listingColumns, toListing, type Listing } from '@/lib/listings';
 import { nightsBetween, readTrip, tripParams, tripProblem } from '@/lib/trip';
 
@@ -32,6 +33,16 @@ export default function Book() {
   const [errors, setErrors] = useState<Errors>({});
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // The rooms held for this guest while they pay, and how the last payment attempt ended.
+  const [held, setHeld] = useState<{ reservation: HeldReservation; checkout: CheckoutOptions } | null>(null);
+  const [attempt, setAttempt] = useState<'none' | 'cancelled' | 'failed' | 'verifying'>('none');
+  const [now, setNow] = useState(() => Date.now());
+  const holdLeft = held ? secondsUntil(held.reservation.hold_expires_at, now) : 0;
+  useEffect(() => {
+    if (!held) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [held]);
 
   useEffect(() => {
     if (!slug) return;
@@ -47,6 +58,21 @@ export default function Book() {
   const change = (field: keyof Form) => (event: { target: { value: string } }) => {
     setForm((current) => ({ ...current, [field]: event.target.value }));
     setErrors((current) => ({ ...current, [field]: undefined }));
+    // New details start a new hold when the guest pays.
+    setHeld(null);
+    setAttempt('none');
+  };
+
+  // Razorpay's payment screen for the held rooms. The booking is confirmed only after the payment
+  // is verified (here, or by Razorpay's webhook if this page closes first).
+  const pay = async (current: { reservation: HeldReservation; checkout: CheckoutOptions }) => {
+    const outcome = await openCheckout(current.checkout, secondsUntil(current.reservation.hold_expires_at));
+    if (outcome.kind === 'cancelled') { setAttempt('cancelled'); return; }
+    if (outcome.kind === 'failed') { setAttempt('failed'); setFailure(`Payment didn’t go through. ${outcome.message} No money was taken.`); return; }
+    setAttempt('verifying');
+    const status = await verifyPayment(outcome.result).then((result) => result.status).catch(() => 'processing' as const);
+    if (status === 'failed') { setAttempt('failed'); setFailure('Your bank declined the payment. No money was taken. Try again or use another method.'); return; }
+    await router.replace(`/trips/${current.reservation.id}/${status === 'confirmed' ? '?new=1' : ''}`);
   };
 
   const submit = async (event: FormEvent) => {
@@ -59,15 +85,19 @@ export default function Book() {
     setFailure(null);
     try {
       await ensureGuest();
-      const { data, error } = await guest().rpc('create_reservation', {
-        p_room_type_id: room.id, p_check_in: trip.checkIn, p_check_out: trip.checkOut, p_guests: trip.guests,
-        p_guest_name: form.name.trim(), p_guest_phone: form.phone, p_guest_email: form.email.trim() || undefined,
-        p_special_requests: form.requests.trim() || undefined,
-      });
-      if (error || !data) throw new Error(error?.message ?? '');
-      await router.replace(`/trips/${data.id}/?new=1`);
+      let current = held && secondsUntil(held.reservation.hold_expires_at) > 30 ? held : null;
+      if (!current) {
+        current = await callPayments<{ reservation: HeldReservation; checkout: CheckoutOptions }>({
+          action: 'start', roomTypeIds: [room.id], checkIn: trip.checkIn, checkOut: trip.checkOut, guests: trip.guests,
+          guest: { name: form.name.trim(), phone: form.phone.replace(/[\s-]/g, ''), email: form.email.trim() || null },
+          specialRequests: form.requests.trim() || null,
+        });
+        setHeld(current);
+      }
+      await pay(current);
     } catch (caught) {
       setFailure(bookingError(caught instanceof Error ? caught.message : ''));
+    } finally {
       setBusy(false);
     }
   };
@@ -101,10 +131,12 @@ export default function Book() {
           <label className="block"><span className="text-[14px] font-bold">Requests for the property <span className="font-medium text-muted">(optional)</span></span>
             <textarea value={form.requests} onChange={change('requests')} rows={3} maxLength={500} placeholder="Arrival time, dietary needs, anything else" className={`${input} resize-none`} />
           </label>
-          <div className="flex gap-3 rounded-2xl bg-save-soft p-4 text-save"><Icon name="cash" className="shrink-0" /><p className="text-[15px] leading-6"><strong>Pay at the stay.</strong> Nothing is charged now. You pay the property when you check in.</p></div>
+          <div className="flex gap-3 rounded-2xl bg-action-soft p-4 text-action"><Icon name="lock" className="shrink-0" /><p className="text-[15px] leading-6"><strong>Pay {money(bookingFeePaise)} now to book.</strong> <span className="text-ink">UPI, cards, net banking or wallets, secured by Razorpay. The rest you pay at the stay. Free cancellation before check-in: the {money(bookingFeePaise)} comes back to you.</span></p></div>
+          {held && attempt !== 'none' && holdLeft > 0 ? <p role="status" className="flex items-center gap-2 rounded-xl bg-warn-soft p-4 text-[15px] text-warn"><Icon name="clock" size={18} className="shrink-0" /><span>{attempt === 'verifying' ? 'Confirming your payment…' : <>Your room is held for <strong className="tabular-nums">{clockText(holdLeft)}</strong>. Pay to confirm the booking.</>}</span></p> : null}
           {problem ? <p role="alert" className="text-[15px] font-semibold text-danger">{problem} <Link href={`/stays/${stay.slug}/`} className="underline">Change dates</Link></p> : null}
           {failure ? <p role="alert" className="rounded-xl bg-danger-soft p-4 text-[15px] text-danger">{failure}</p> : null}
-          <button type="submit" disabled={busy || Boolean(problem)} className="min-h-14 w-full rounded-xl bg-action text-[16px] font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-40">{busy ? 'Confirming…' : 'Confirm booking'}</button>
+          <button type="submit" disabled={busy || Boolean(problem)} className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-action text-[16px] font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-40">{busy ? (attempt === 'verifying' ? 'Confirming payment…' : 'Opening payment…') : <><Icon name="lock" size={18} />Pay {money(bookingFeePaise)} & book</>}</button>
+          <p className="text-center text-[13px] text-muted">Your booking is confirmed as soon as the payment succeeds.</p>
         </form>
 
         <aside className="h-fit overflow-hidden rounded-2xl border border-line lg:sticky lg:top-24">
@@ -120,6 +152,8 @@ export default function Book() {
               <div className="flex justify-between"><dt className="text-muted">{money(room.rate)} × {nights} {nights === 1 ? 'night' : 'nights'}</dt><dd className="tabular-nums">{money(room.rate * nights)}</dd></div>
               <div className="flex justify-between"><dt className="text-muted">Booking fee <span className="font-semibold text-save">flat</span></dt><dd className="tabular-nums">{money(bookingFeePaise)}</dd></div>
               <div className="flex justify-between text-[17px] font-bold"><dt>Total</dt><dd className="tabular-nums">{money(room.rate * nights + bookingFeePaise)}</dd></div>
+              <div className="flex justify-between font-semibold text-action"><dt>Pay now</dt><dd className="tabular-nums">{money(bookingFeePaise)}</dd></div>
+              <div className="flex justify-between font-semibold text-save"><dt>Pay at the stay</dt><dd className="tabular-nums">{money(room.rate * nights)}</dd></div>
               <p className="text-[13px] text-muted">Plus taxes and fees charged by the property.</p>
             </dl> : null}
           </div>

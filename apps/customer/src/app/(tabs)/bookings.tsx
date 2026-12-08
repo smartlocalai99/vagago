@@ -6,7 +6,9 @@ import { AppText, EmptyState, Heading, Page } from '@/components/ui';
 import { formatDate } from '@/components/escape-summary';
 import { Icon } from '@/components/icon';
 import { useStays } from '@/state/catalog-context';
-import { useBookings, type Booking } from '@/state/bookings-context';
+import { holdSecondsLeft, useBookings, type Booking } from '@/state/bookings-context';
+import { clockText } from '@/lib/payments';
+import { useNow } from '@/lib/use-now';
 import { LoginPrompt, useGate } from '@/components/account-gate';
 import { Reveal } from '@/components/motion';
 import { getTodayInKolkata } from '@vagago/domain';
@@ -15,7 +17,9 @@ import { colors, fonts } from '@/theme';
 const bookingTabs = ['Upcoming', 'Past', 'Cancelled'] as const;
 type BookingTab = typeof bookingTabs[number];
 
-function tabFor(booking: Booking, today: string): BookingTab {
+// Unpaid holds that ran out were never booked, so they aren't listed.
+function tabFor(booking: Booking, today: string, now: number): BookingTab | null {
+  if (booking.status === 'expired' || (booking.status === 'pending_payment' && holdSecondsLeft(booking, now) === 0)) return null;
   if (booking.status === 'cancelled' || booking.status === 'no_show') return 'Cancelled';
   return booking.status === 'completed' || booking.checkOut < today ? 'Past' : 'Upcoming';
 }
@@ -27,7 +31,8 @@ export default function Bookings() {
   const stays = useStays();
   useFocusEffect(useCallback(() => { void refresh(); }, [refresh]));
   const today = getTodayInKolkata();
-  const visible = bookings.filter((booking) => tabFor(booking, today) === selected)
+  const now = useNow(bookings.some((booking) => booking.status === 'pending_payment'));
+  const visible = bookings.filter((booking) => tabFor(booking, today, now) === selected)
     .sort((a, b) => selected === 'Upcoming' ? a.checkIn.localeCompare(b.checkIn) : b.checkIn.localeCompare(a.checkIn));
   const description = selected === 'Upcoming'
     ? 'Book a stay and it will appear here with the exact address and directions.'
@@ -51,6 +56,7 @@ export default function Bookings() {
             <AppText style={{ fontFamily: fonts.bold, fontSize: 15 }}>{stay?.name ?? 'Your stay'}</AppText>
             <AppText style={{ fontSize: 12, color: colors.fern }}>{formatDate(booking.checkIn)} – {formatDate(booking.checkOut)}</AppText>
             <AppText style={{ fontSize: 12, color: colors.fern }}>{booking.guests} {booking.guests === 1 ? 'guest' : 'guests'} · {booking.reference}</AppText>
+            {booking.status === 'pending_payment' ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingTop: 2 }}><Icon name="lock" size={13} color={colors.action} /><AppText style={{ fontSize: 11, color: colors.action, fontFamily: fonts.bold, fontVariant: ['tabular-nums'] }}>Payment pending · pay within {clockText(holdSecondsLeft(booking, now))}</AppText></View> : null}
             {(booking.status === 'confirmed' || booking.status === 'checked_in') && selected === 'Upcoming' ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingTop: 2 }}><Icon name="pin" size={13} /><AppText style={{ fontSize: 11, color: colors.pine, fontFamily: fonts.semibold }}>Address and directions</AppText></View> : null}
           </View>
           <Icon name="chevron" size={16} color={colors.fern} />

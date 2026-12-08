@@ -3,7 +3,8 @@ import { useState, type ReactNode } from 'react';
 import { Shell } from '@/components/admin/shell';
 import { Icon } from '@/components/icons';
 import { Button, Empty, Loading, StatusPill } from '@/components/admin/ui';
-import { cancelReservation, feePaymentOf, setFeePaymentStatus, setReservationStatus, useProperties, useReservations, type ReservationStatus } from '@/lib/data';
+import { bookingPaymentOf, cancelReservation, refundBookingFee, setReservationStatus, useProperties, useReservations, type ReservationStatus } from '@/lib/data';
+import { paymentMethodLabel } from '@/lib/payments';
 import { fullDate, money, todayInIndia } from '@/lib/format';
 
 function Line({ label, children }: { label: string; children: ReactNode }) {
@@ -12,22 +13,23 @@ function Line({ label, children }: { label: string; children: ReactNode }) {
   </div>;
 }
 
-// The ₹249 booking fee: the guest pays by UPI and taps "I've paid"; check your UPI app, then mark it.
-function FeeCheck({ fee, payment, busy, onMark }: { fee: number; payment: ReturnType<typeof feePaymentOf>; busy: boolean; onMark: (status: 'succeeded' | 'failed') => void }) {
+// The ₹249 booking fee, paid online through Razorpay before the booking was confirmed.
+function FeePayment({ fee, payment, cancelled, busy, onRefund }: { fee: number; payment: ReturnType<typeof bookingPaymentOf>; cancelled: boolean; busy: boolean; onRefund: () => void }) {
   const state = payment?.status ?? 'none';
-  const tone = state === 'succeeded' ? 'bg-forest-soft text-forest' : state === 'pending' ? 'bg-warn-soft text-warn' : 'bg-surface text-muted';
-  const label = { none: 'Not paid yet', pending: 'Guest says paid — check your UPI app', succeeded: 'Received', failed: 'Marked not received', refunded: 'Refunded' }[state];
+  const refundDue = cancelled && state === 'succeeded';
+  const tone = refundDue ? 'bg-warn-soft text-warn' : state === 'succeeded' ? 'bg-ok-soft text-ok' : state === 'refunded' ? 'bg-surface text-muted' : 'bg-surface text-muted';
+  const label = refundDue ? 'Refund due' : { none: 'Not paid online', pending: 'Not paid', failed: 'Not paid', succeeded: 'Paid', refunded: 'Refunded' }[state];
+  const method = payment?.method ? paymentMethodLabel(payment.method) : null;
+  const when = (time: string) => new Date(time).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
   return <section className="mx-4 mb-4 rounded-2xl border border-line p-4">
     <div className="flex items-center justify-between gap-3">
       <p className="text-[15px] font-bold">Booking fee {money(fee)}</p>
       <span className={`rounded-full px-2.5 py-1 text-[12px] font-bold ${tone}`}>{label}</span>
     </div>
-    {payment ? <p className="mt-1.5 text-[13px] text-muted">{payment.provider_reference ? `UPI ref ${payment.provider_reference} · ` : 'No UPI ref given · '}sent {new Date(payment.created_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</p>
-      : <p className="mt-1.5 text-[13px] text-muted">The guest hasn’t paid by UPI yet. Payments show the booking ID in the note.</p>}
-    {payment && state !== 'succeeded' ? <div className="mt-3 grid grid-cols-2 gap-2">
-      <Button disabled={busy} onClick={() => onMark('succeeded')}>Mark received</Button>
-      <Button variant="secondary" disabled={busy || state === 'failed'} onClick={() => onMark('failed')}>Not received</Button>
-    </div> : null}
+    {payment?.paid_at ? <p className="mt-1.5 text-[13px] text-muted">{method ? `${method} · ` : ''}paid {when(payment.paid_at)}{payment.provider_reference ? ` · ${payment.provider_reference}` : ''}</p> : null}
+    {payment?.refunded_at ? <p className="mt-1 text-[13px] text-muted">Refunded {when(payment.refunded_at)}{payment.refund_id ? ` · ${payment.refund_id}` : ''}. Reaches the guest in 5–7 working days.</p> : null}
+    {!payment ? <p className="mt-1.5 text-[13px] text-muted">Booked before online payments; the guest pays everything at the stay.</p> : null}
+    {state === 'succeeded' ? <Button className="mt-3 w-full" variant={refundDue ? 'primary' : 'secondary'} disabled={busy} onClick={onRefund}>Refund {money(fee)} to the guest</Button> : null}
   </section>;
 }
 
@@ -47,7 +49,7 @@ export default function BookingView() {
   const phone = booking.guest_phone.replace(/\D/g, '').slice(-10);
   const today = todayInIndia();
   const rooms = (booking.reservation_rooms ?? []).flatMap((room) => room.room_types ? [room.room_types.name] : []);
-  const fee = feePaymentOf(booking);
+  const payment = bookingPaymentOf(booking);
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -57,8 +59,12 @@ export default function BookingView() {
   }
   const move = (status: ReservationStatus) => run(() => setReservationStatus(booking.id, status));
   const cancel = () => {
-    const reason = window.prompt('Reason for cancelling (shared with the team)', '');
+    const paid = payment?.status === 'succeeded';
+    const reason = window.prompt(`Reason for cancelling (the guest sees it).${paid ? ` The ${money(booking.booking_fee_paise)} booking fee is refunded to the guest.` : ''}`, '');
     if (reason !== null) void run(() => cancelReservation(booking.id, reason));
+  };
+  const refund = () => {
+    if (window.confirm(`Refund ${money(booking.booking_fee_paise)} to ${booking.guest_name}? The booking itself stays as it is.`)) void run(() => refundBookingFee(booking.id));
   };
 
   const actions = booking.status === 'confirmed'
@@ -81,8 +87,7 @@ export default function BookingView() {
         <a href={`https://wa.me/91${phone}`} target="_blank" rel="noreferrer" className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-forest-soft font-bold text-forest"><Icon name="message" size={18} />WhatsApp</a>
       </div>
     </div>
-    {booking.booking_fee_paise ? <FeeCheck fee={booking.booking_fee_paise} payment={fee} busy={busy}
-      onMark={(status) => fee ? void run(() => setFeePaymentStatus(booking.id, fee.id, status)) : undefined} /> : null}
+    {booking.booking_fee_paise ? <FeePayment fee={booking.booking_fee_paise} payment={payment} cancelled={booking.status === 'cancelled'} busy={busy} onRefund={refund} /> : null}
     {error ? <p className="mx-4 mb-3 rounded-xl bg-danger-soft px-4 py-3 text-[13px] text-danger">{error}</p> : null}
     <div className="border-t border-line">
       <Line label="Check-in">{fullDate(booking.check_in)}</Line>
@@ -90,7 +95,7 @@ export default function BookingView() {
       <Line label="Stay">{booking.nights} {booking.nights === 1 ? 'night' : 'nights'} · {booking.guests} {booking.guests === 1 ? 'guest' : 'guests'}</Line>
       {rooms.length ? <Line label={rooms.length === 1 ? 'Room' : `${rooms.length} rooms`}>{rooms.join(' + ')}</Line> : null}
       <Line label="Total">{money(booking.total_paise)}</Line>
-      <Line label="Payment">{booking.payment_status === 'paid' ? 'Paid' : 'Rest at property'}</Line>
+      <Line label="Pay at the stay">{money(payment?.status === 'succeeded' || payment?.status === 'refunded' ? booking.total_paise - booking.booking_fee_paise : booking.total_paise)}</Line>
       <Line label="Phone">+91 {phone}</Line>
       {booking.guest_email ? <Line label="Email">{booking.guest_email}</Line> : null}
       <Line label="Booked on">{new Date(booking.created_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</Line>

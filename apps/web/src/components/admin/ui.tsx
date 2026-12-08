@@ -32,6 +32,8 @@ const propertyStatus: Record<PropertyStatus, [string, string]> = {
   suspended: ['Suspended', 'bg-danger-soft text-danger'],
 };
 const reservationStatus: Record<ReservationStatus, [string, string]> = {
+  pending_payment: ['Awaiting payment', 'bg-warn-soft text-warn'],
+  expired: ['Not paid', 'bg-surface text-muted'],
   confirmed: ['Confirmed', 'bg-forest-soft text-forest'],
   checked_in: ['Checked in', 'bg-ok-soft text-ok'],
   completed: ['Completed', 'bg-surface text-muted'],

@@ -30,7 +30,8 @@ export function monthOffer(today = getTodayInKolkata()): Offer {
 }
 
 // First-stay offer only while the guest has no active or past (non-cancelled) booking.
-export const isFirstStay = (bookings: Booking[]) => !bookings.some((booking) => booking.status !== 'cancelled');
+// Unpaid holds and released holds don't count as a stay; the server applies the same rule.
+export const isFirstStay = (bookings: Booking[]) => !bookings.some((booking) => !['cancelled', 'pending_payment', 'expired'].includes(booking.status));
 
 export function availableOffers(bookings: Booking[]): Offer[] {
   return isFirstStay(bookings) ? [welcomeOffer, monthOffer()] : [monthOffer()];

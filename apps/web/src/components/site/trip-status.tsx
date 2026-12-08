@@ -3,6 +3,8 @@ import type { Database } from '@/lib/database.types';
 type Status = Database['public']['Enums']['reservation_status'];
 
 const labels: Record<Status, [string, string]> = {
+  pending_payment: ['Payment pending', 'bg-warn-soft text-warn'],
+  expired: ['Not booked', 'bg-surface text-muted'],
   confirmed: ['Confirmed', 'bg-save-soft text-save'],
   checked_in: ['Checked in', 'bg-forest-soft text-forest'],
   completed: ['Completed', 'bg-surface text-muted'],

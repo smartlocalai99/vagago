@@ -37,7 +37,7 @@ export function Hero({ featured, reviews, thumbs }: { featured: Listing | null; 
         <div className="max-w-[640px] sm:pl-2">
           <p className="flex items-center gap-1.5 text-[15px] font-semibold text-ink/75"><Icon name="pin" size={17} />Vagamon, Kerala</p>
           <h1 className="mt-4 font-display text-[54px] leading-[0.95] font-semibold tracking-[-0.01em] text-ink sm:text-[84px]">Affordable stays<br /><span className="text-forest">at the best price</span></h1>
-          <p className="mt-5 max-w-md text-[17px] leading-7 text-ink/80">Cottages, homestays and villas in the Vagamon hills. Book in a minute and pay when you arrive.</p>
+          <p className="mt-5 max-w-md text-[17px] leading-7 text-ink/80">Cottages, homestays and villas in the Vagamon hills. Book in a minute with a ₹249 booking fee and pay the rest when you arrive.</p>
           <div className="mt-8 flex flex-wrap items-center gap-5">
             <Link href="/stays/" className="flex items-center gap-3 rounded-full bg-ink py-2 pr-2 pl-6 text-[15px] font-bold text-white">Explore stays<span className="grid size-9 place-items-center rounded-full bg-white/15"><Icon name="chevron" size={17} /></span></Link>
           </div>
@@ -80,7 +80,7 @@ export function Hero({ featured, reviews, thumbs }: { featured: Listing | null; 
 }
 
 const promises: { icon: IconName; label: string }[] = [
-  { icon: 'cash', label: 'Pay at the stay, no advance' },
+  { icon: 'cash', label: 'Book with ₹249, pay the rest at the stay' },
   { icon: 'lock', label: 'Exact address right after booking' },
   { icon: 'calendar', label: 'Free cancellation before check-in' },
 ];
@@ -132,12 +132,12 @@ export function PlacesGrid({ places, from }: { places: NearbyPlace[]; from: stri
 }
 
 const faqs = [
-  { q: 'Do I pay anything when I book?', a: 'No. You pay the property when you check in. Prices are per night before taxes and fees, which the property charges at the stay.' },
+  { q: 'Do I pay anything when I book?', a: 'Only the ₹249 booking fee, paid online by UPI, card, net banking or wallet. Your booking is confirmed as soon as the payment succeeds. The rest you pay the property when you check in. Prices are per night before taxes and fees, which the property charges at the stay.' },
   { q: 'Why can’t I see the exact address before booking?', a: 'It keeps hosts’ homes private. Before booking you see the area and the distance to nearby places; the exact address, directions and the host’s number appear the moment you book.' },
   { q: 'How do I find a stay near the places I want to visit?', a: 'Every stay page lists the main sights of Vagamon with the approximate road distance and drive time from that stay.' },
   { q: 'What should I check before booking?', a: 'Check that the stay fits your group, its check-in and check-out times, the house rules and how far it is from the places you plan to visit.' },
   { q: 'What are the check-in and check-out times?', a: 'Most stays check in from 2 pm and check out by 11 am. Each stay lists its own times on its page.' },
-  { q: 'Can I cancel my booking?', a: 'Yes. Open My bookings on the device you booked from and cancel any time before your check-in day. Nothing is charged, as you pay at the stay.' },
+  { q: 'Can I cancel my booking?', a: 'Yes. Open My bookings on the device you booked from and cancel any time before your check-in day. The ₹249 booking fee is refunded to the way you paid, within 5–7 working days.' },
   { q: 'Where do I find my booking later?', a: 'Bookings are saved in the browser or phone you booked from, under My bookings. Keep your booking reference handy at check-in.' },
   { q: 'Can I book for a family or a group?', a: 'Yes. Each stay shows how many guests it fits, and the whole property is yours. Choose the number of guests when you search.' },
   { q: 'Where can I find the best prices?', a: 'Stays at the best price on the home page shows the biggest savings, and you can sort any search by biggest savings or lowest price.' },

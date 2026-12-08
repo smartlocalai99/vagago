@@ -44,7 +44,7 @@ export function PlacesRow({ delay = 0 }: { delay?: number }) {
 }
 
 const promises: { icon: IconName; label: string }[] = [
-  { icon: 'cash', label: 'Pay at the stay, no advance' },
+  { icon: 'cash', label: 'Book with ₹249, pay the rest at the stay' },
   { icon: 'lock', label: 'Exact address right after booking' },
   { icon: 'calendar', label: 'Free cancellation before check-in' },
 ];

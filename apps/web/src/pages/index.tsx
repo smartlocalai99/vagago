@@ -23,13 +23,13 @@ export const getStaticProps: GetStaticProps<Props> = async () => {
 
 const steps = [
   { title: 'Pick a stay', body: 'Compare cottages, homestays and villas with real nightly prices for your dates.' },
-  { title: 'Book in a minute', body: 'Just your name and mobile number. Nothing to pay now.' },
+  { title: 'Book in a minute', body: 'Just your name and mobile number, and a ₹249 booking fee paid online.' },
   { title: 'Get directions', body: 'See the exact address, directions and the host’s number straight away.' },
 ];
 
 export default function Home({ stays, places, total, amenities, reviews }: Props) {
   const fromTown = nearby(vagamonTown, places);
-  return <SiteLayout title="VagaGo" header={false} description="Book cottages, homestays and villas in Vagamon, Kerala at the best price. No advance payment: pay at the stay.">
+  return <SiteLayout title="VagaGo" header={false} description="Book cottages, homestays and villas in Vagamon, Kerala at the best price. Book with ₹249, pay the rest at the stay.">
     <Hero featured={stays[0] ?? null} reviews={reviews} thumbs={stays.slice(0, 3).flatMap((stay) => stay.photos[0] ? [stay.photos[0].thumb] : [])} />
 
     <WhyVagaGo amenities={amenities} />

@@ -8,7 +8,7 @@ type Slide = { text: string; author?: string; scores: (number | null)[] };
 
 // Until guests have published reviews, the card shows what booking with VagaGo guarantees.
 const promises: Slide[] = [
-  { text: 'Pay at the stay. Nothing is charged when you book.', scores: [null, null, null] },
+  { text: 'Book with ₹249, pay the rest at the stay.', scores: [null, null, null] },
   { text: 'See the exact address and directions the moment you book.', scores: [null, null, null] },
   { text: 'Plans changed? Cancel free of charge any time before check-in.', scores: [null, null, null] },
 ];
@@ -114,7 +114,7 @@ export function GuestVoices({ reviews: published, thumbs }: { reviews: GuestRevi
         {thumbs.map((src) => <img key={src} src={src} alt="" className="size-10 rounded-full border-2 border-white object-cover" />)}
         <Link href="/stays/" aria-label="See all stays" className="grid size-10 place-items-center rounded-full border-2 border-white bg-forest text-white"><Icon name="plus" size={18} /></Link>
       </div>
-      <p className="text-[14px] leading-5 text-ink/80">Cottages, homestays and villas. <span className="font-bold text-ink">Nothing to pay until you arrive.</span></p>
+      <p className="text-[14px] leading-5 text-ink/80">Cottages, homestays and villas. <span className="font-bold text-ink">Book with ₹249, pay the rest when you arrive.</span></p>
     </div>
   </div>;
 }

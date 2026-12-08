@@ -11,6 +11,9 @@
       "bundleIdentifier": "com.vagago.customer",
       "config": {
         "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "LSApplicationQueriesSchemes": ["tez", "phonepe", "paytmmp", "credpay", "bhim", "amazonpay", "mobikwik", "in.fampay.app", "navi", "kiwi", "payzapp", "slice-upi", "myjio", "whatsapp"]
       }
     },
     "android": {

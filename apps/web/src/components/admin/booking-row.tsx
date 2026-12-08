@@ -1,5 +1,5 @@
 import { Row, StatusPill } from '@/components/admin/ui';
-import { feePaymentOf, type Reservation } from '@/lib/data';
+import { bookingPaymentOf, type Reservation } from '@/lib/data';
 import { dayMonth, money } from '@/lib/format';
 
 export function BookingRow({ booking, hotel }: { booking: Reservation; hotel?: string }) {
@@ -8,7 +8,7 @@ export function BookingRow({ booking, hotel }: { booking: Reservation; hotel?: s
       <div className="flex items-center gap-2">
         <p className="truncate text-[15px] font-semibold">{booking.guest_name}</p>
         <StatusPill reservation={booking.status} />
-        {booking.status === 'confirmed' && feePaymentOf(booking)?.status === 'pending' ? <span className="shrink-0 rounded-full bg-warn-soft px-2 py-0.5 text-[11px] font-bold text-warn">Check ₹249</span> : null}
+        {booking.status === 'cancelled' && bookingPaymentOf(booking)?.status === 'succeeded' ? <span className="shrink-0 rounded-full bg-warn-soft px-2 py-0.5 text-[11px] font-bold text-warn">Refund due</span> : null}
       </div>
       <p className="truncate text-[13px] text-muted">{hotel ?? 'Hotel'} · {dayMonth(booking.check_in)} – {dayMonth(booking.check_out)} · {booking.guests} guests</p>
     </div>

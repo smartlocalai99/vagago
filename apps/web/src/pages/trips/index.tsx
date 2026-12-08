@@ -4,7 +4,7 @@ import { Icon } from '@/components/icons';
 import { SiteLayout } from '@/components/site/layout';
 import { TripStatus } from '@/components/site/trip-status';
 import { dayMonth, money, todayInIndia } from '@/lib/format';
-import { guest, hasGuestSession, tripColumns, type Trip } from '@/lib/guest';
+import { guest, hasGuestSession, isLapsedHold, tripColumns, type Trip } from '@/lib/guest';
 import { thumbUrl } from '@/lib/listings';
 
 export default function Trips() {
@@ -15,7 +15,7 @@ export default function Trips() {
       // No session means this browser has never booked: nothing to fetch.
       if (!await hasGuestSession()) { setTrips([]); return; }
       const { data } = await guest().from('reservations').select(tripColumns).order('check_in', { ascending: false });
-      setTrips((data as unknown as Trip[] | null) ?? []);
+      setTrips(((data as unknown as Trip[] | null) ?? []).filter((trip) => !isLapsedHold(trip)));
     })();
   }, []);
 

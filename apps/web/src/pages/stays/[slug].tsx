@@ -178,7 +178,7 @@ export default function StayPage({ stay, places }: Props) {
     amenityFeature: stay.amenities.map((name) => ({ '@type': 'LocationFeatureSpecification', name, value: true })),
   };
 
-  return <SiteLayout title={`${stay.name}, ${stay.area}`} description={`${styleLabel[stay.style]} in ${stay.area}, Vagamon for up to ${stay.capacity} guests. From ${money(stay.rate)} a night, pay at the stay.`} image={stay.photos[0]?.full}>
+  return <SiteLayout title={`${stay.name}, ${stay.area}`} description={`${styleLabel[stay.style]} in ${stay.area}, Vagamon for up to ${stay.capacity} guests. From ${money(stay.rate)} a night; book with ₹249, pay the rest at the stay.`} image={stay.photos[0]?.full}>
     <Head><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} /></Head>
     <div className="mx-auto max-w-[1200px] px-4 pt-5 pb-28 sm:px-6 lg:pb-0">
       <nav aria-label="Breadcrumb" className="mb-4 text-[14px] text-muted"><Link href="/" className="hover:text-ink">Home</Link> <span aria-hidden>/</span> <Link href="/stays/" className="hover:text-ink">Stays</Link> <span aria-hidden>/</span> <span className="text-ink">{stay.name}</span></nav>
@@ -201,8 +201,8 @@ export default function StayPage({ stay, places }: Props) {
           </section> : null}
 
           <section className="rounded-2xl bg-forest p-6 text-white">
-            <h2 className="text-[20px] font-bold">{stay.bookable ? 'Book now, pay at the stay' : 'Coming soon to VagaGo'}</h2>
-            <p className="mt-1.5 max-w-[60ch] text-[15px] leading-6 text-white/80">{stay.bookable ? 'No advance payment. The exact address, directions and the host’s number unlock as soon as you book.' : 'This stay is joining VagaGo. Booking opens here soon.'}</p>
+            <h2 className="text-[20px] font-bold">{stay.bookable ? 'Book now, pay the rest at the stay' : 'Coming soon to VagaGo'}</h2>
+            <p className="mt-1.5 max-w-[60ch] text-[15px] leading-6 text-white/80">{stay.bookable ? 'Pay the ₹249 booking fee now and the rest at the stay. The exact address, directions and the host’s number unlock as soon as you book.' : 'This stay is joining VagaGo. Booking opens here soon.'}</p>
           </section>
 
           {stay.amenities.length ? <section>
@@ -256,7 +256,7 @@ export default function StayPage({ stay, places }: Props) {
             <h2 className="text-[24px] font-extrabold tracking-[-0.02em]">Good to know</h2>
             <dl className="mt-4 grid gap-5 sm:grid-cols-2">
               <div className="flex gap-3"><Icon name="clock" className="shrink-0 text-forest" /><div><dt className="font-bold">Check-in and check-out</dt><dd className="text-[15px] text-muted">Check in from {clock(stay.checkIn)}, check out by {clock(stay.checkOut)}</dd></div></div>
-              <div className="flex gap-3"><Icon name="calendar" className="shrink-0 text-forest" /><div><dt className="font-bold">Cancellation</dt><dd className="text-[15px] text-muted">{stay.cancellationPolicy ?? 'Cancel from My bookings any time before your check-in day. Nothing is charged, as you pay at the stay.'}</dd></div></div>
+              <div className="flex gap-3"><Icon name="calendar" className="shrink-0 text-forest" /><div><dt className="font-bold">Cancellation</dt><dd className="text-[15px] text-muted">{stay.cancellationPolicy ?? 'Cancel from My bookings any time before your check-in day. The ₹249 booking fee is refunded in full.'}</dd></div></div>
             </dl>
           </section>
 

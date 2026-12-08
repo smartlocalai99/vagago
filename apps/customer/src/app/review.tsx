@@ -17,15 +17,15 @@ import { availableOffers, bookingFee, discountFor, type Offer } from '@/data/off
 import { money } from '@/data/stays';
 import { useStays } from '@/state/catalog-context';
 import { pickedRooms, roomsCapacity, roomsRate } from '@/data/room-options';
-import { useUpiPayee } from '@/lib/upi';
+import { handOffCheckout } from '@/lib/payments';
 import { colors, fonts } from '@/theme';
 
 const input = { minHeight: 52, borderWidth: 1, borderRadius: 11, paddingHorizontal: 14, paddingVertical: 13, color: colors.ink, fontFamily: fonts.regular, fontSize: 14 } as const;
 
-// The whole booking on one screen: stay, guest, offers, price and confirm. No separate payment step.
+// The whole booking on one screen: stay, guest, offers and price. "Pay & book" holds the rooms and opens the payment.
 export default function Review() {
-  const { draft, bookingGuest, updateBookingGuest, updateDraft } = useEscape();
-  const { createBooking, bookings } = useBookings();
+  const { draft, bookingGuest, updateBookingGuest } = useEscape();
+  const { startBooking, bookings } = useBookings();
   const { account } = useAccount();
   const offers = availableOffers(bookings);
   // The best offer the guest qualifies for is applied by default; tapping it again removes it.
@@ -54,7 +54,6 @@ export default function Review() {
   const rooms = stay ? pickedRooms(stay, draft.roomOptionIds?.length ? draft.roomOptionIds : draft.roomOptionId ? [draft.roomOptionId] : []) : [];
   const valid = validateGetawayDraft(draft).valid;
   const estimate = rooms.length ? estimateStaySubtotal(roomsRate(rooms), draft.checkIn, draft.checkOut) : null;
-  const payee = useUpiPayee();
   const offer: Offer | null = offers.find((item) => item.code === offerCode) ?? null;
   const discount = estimate ? discountFor(estimate.subtotal, offer) : 0;
   const total = estimate ? estimate.subtotal - discount + bookingFee : 0;
@@ -80,13 +79,14 @@ export default function Review() {
     setConfirming(true);
     setBookingError(null);
     try {
-      const booking = await createBooking({ roomOptionIds: rooms.map((item) => item.id), checkIn: draft.checkIn, checkOut: draft.checkOut, guests: draft.guests, guest, offerCode: offer?.code ?? null });
-      updateDraft({ stayId: null, roomOptionId: null, roomOptionIds: [] });
-      router.dismissAll();
-      // With a UPI ID set up, the booking page opens straight on the ₹249 payment.
-      router.push({ pathname: '/booking/[id]', params: { id: booking.id, confirmed: '1', ...(payee ? { pay: '1' } : {}) } });
+      // The rooms are held for 15 minutes and the payment screen opens the payment sheet straight away.
+      // The booking is confirmed only when the payment succeeds.
+      const { booking, checkout } = await startBooking({ roomOptionIds: rooms.map((item) => item.id), checkIn: draft.checkIn, checkOut: draft.checkOut, guests: draft.guests, guest, offerCode: offer?.code ?? null });
+      handOffCheckout(booking.id, checkout);
+      router.push({ pathname: '/payment/[id]', params: { id: booking.id, auto: '1' } });
     } catch (error) {
-      setBookingError(error instanceof Error ? error.message : 'Couldn’t confirm your booking. Please try again.');
+      setBookingError(error instanceof Error ? error.message : 'Couldn’t start your booking. Please try again.');
+    } finally {
       setConfirming(false);
     }
   };
@@ -153,7 +153,7 @@ export default function Review() {
         {offer ? <Animated.View key={offer.code} entering={FadeIn.duration(260)} exiting={FadeOut.duration(160)} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}><AppText style={{ fontSize: 13, color: colors.save }}>{offer.title}</AppText><AppText selectable style={{ fontSize: 13, color: colors.save, fontFamily: fonts.semibold }}>− {money(discount)}</AppText></Animated.View> : null}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}><AppText style={{ fontSize: 13 }}>Booking fee <AppText style={{ fontSize: 12, color: colors.action, fontFamily: fonts.semibold }}>flat</AppText></AppText><AppText selectable style={{ fontSize: 13 }}>{money(bookingFee)}</AppText></View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, borderTopWidth: 1, borderColor: colors.stone, paddingTop: 12 }}><AppText style={{ fontSize: 14, fontFamily: fonts.bold }}>Total</AppText><AppText selectable style={{ fontSize: 15, fontFamily: fonts.bold }}>{money(total)}</AppText></View>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}><AppText style={{ fontSize: 13, fontFamily: fonts.semibold, color: colors.action }}>Pay now {payee ? 'by UPI' : '(booking fee)'}</AppText><AppText selectable style={{ fontSize: 13, fontFamily: fonts.bold, color: colors.action }}>{money(bookingFee)}</AppText></View>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}><AppText style={{ fontSize: 13, fontFamily: fonts.semibold, color: colors.action }}>Pay now <AppText style={{ fontSize: 12, fontFamily: fonts.regular, color: colors.fern }}>UPI, card or net banking</AppText></AppText><AppText selectable style={{ fontSize: 13, fontFamily: fonts.bold, color: colors.action }}>{money(bookingFee)}</AppText></View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}><AppText style={{ fontSize: 13, fontFamily: fonts.semibold, color: colors.save }}>Pay at the stay <AppText style={{ fontSize: 12, fontFamily: fonts.regular, color: colors.fern }}>UPI, card or cash</AppText></AppText><AppText selectable style={{ fontSize: 13, fontFamily: fonts.bold, color: colors.save }}>{money(total - bookingFee)}</AppText></View>
         <AppText style={{ fontSize: 11, lineHeight: 18, color: colors.fern }}>Taxes and fees, if any, are added by the property at check-in.</AppText>
       </View>
@@ -176,7 +176,8 @@ export default function Review() {
         </View>
       </Animated.View>
       {bookingError ? <AppText selectable style={{ color: colors.error, fontSize: 12, lineHeight: 18 }}>{bookingError}</AppText> : null}
-      <Button label={confirming ? 'Booking…' : payee ? `Pay ${money(bookingFee)} & book` : 'Confirm booking'} tone="book" icon={confirming ? null : 'check'} disabled={confirming} onPress={() => void confirmBooking()} />
+      <Button label={confirming ? 'Holding your rooms…' : `Pay ${money(bookingFee)} & book`} tone="book" icon={confirming ? null : 'lock'} disabled={confirming} onPress={() => void confirmBooking()} />
+      <AppText style={{ fontSize: 11, lineHeight: 16, color: colors.fern, textAlign: 'center' }}>Your booking is confirmed as soon as the payment succeeds.</AppText>
     </View>
   </KeyboardAvoidingView>;
 }

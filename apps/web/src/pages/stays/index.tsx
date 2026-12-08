@@ -43,7 +43,7 @@ export default function Stays({ stays }: Props) {
     && (!q || `${stay.name} ${stay.area} ${stay.description} ${styleLabel[stay.style]}`.toLowerCase().includes(q))), sort);
   const setSort = (value: SortId) => void router.replace({ query: { ...router.query, sort: value } }, undefined, { shallow: true, scroll: false });
 
-  return <SiteLayout title="Stays in Vagamon" description="Compare cottages, homestays and villas in Vagamon with nightly prices for your dates. Pay at the stay.">
+  return <SiteLayout title="Stays in Vagamon" description="Compare cottages, homestays and villas in Vagamon with nightly prices for your dates. Book with ₹249, pay the rest at the stay.">
     <div className="border-b border-line bg-surface">
       <div className="mx-auto max-w-[1200px] px-4 py-5 sm:px-6">
         <SearchForm key={router.isReady ? router.asPath : 'initial'} trip={trip} query={typeof router.query.q === 'string' ? router.query.q : ''} variant="compact" />
