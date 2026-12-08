@@ -31,20 +31,19 @@ export function BookingConfirmed({ reference }: { reference: string }) {
   </LinearGradient>;
 }
 
-// The flat booking fee, presented plainly: one small fixed amount, nothing hidden.
+// The flat booking fee, built like an offer card (same padding, corners, 46px badge) so the list reads as one set.
 export function BookingFeeCard() {
   return <Reveal from="grow" duration={460}>
-    <LinearGradient colors={['#FDECEE', '#FFF8F4']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 18, borderWidth: 1, borderColor: '#F6CDD3' }}>
-      <View style={{ width: 64, height: 64, borderRadius: 18, backgroundColor: colors.action, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ fontFamily: fonts.bold, fontSize: 11, lineHeight: 14, color: 'rgba(255,255,255,0.8)' }}>FLAT</Text>
-        <Text adjustsFontSizeToFit numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: 20, lineHeight: 26, color: colors.white, paddingHorizontal: 4 }}>₹{bookingFee}</Text>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, borderCurve: 'continuous', borderWidth: 1, borderColor: '#F6CDD3', backgroundColor: colors.softAction }}>
+      <View style={{ width: 46, height: 46, borderRadius: 12, borderCurve: 'continuous', backgroundColor: colors.action, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ fontFamily: fonts.bold, fontSize: 8, lineHeight: 10, letterSpacing: 0.4, color: 'rgba(255,255,255,0.85)' }}>FLAT</Text>
+        <Text adjustsFontSizeToFit numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: colors.white, paddingHorizontal: 3 }}>₹{bookingFee}</Text>
       </View>
-      <View style={{ flex: 1, gap: 3 }}>
-        <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.ink }}>Just ₹{bookingFee} booking fee</Text>
-        <Text style={{ fontFamily: fonts.regular, fontSize: 12, lineHeight: 18, color: colors.fern }}>The same small fee on every booking, whatever the stay. No hidden charges, no surprises.</Text>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: colors.ink }}>₹{bookingFee} booking fee</Text>
+        <Text style={{ fontFamily: fonts.semibold, fontSize: 12, color: colors.action }}>Pay now, the rest at the stay</Text>
       </View>
-      <Icon name="shield" size={22} color={colors.action} />
-    </LinearGradient>
+      <Icon name="shield" size={21} color={colors.action} />
+    </View>
   </Reveal>;
 }

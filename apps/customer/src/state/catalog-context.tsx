@@ -13,7 +13,7 @@ type CatalogState = {
 };
 
 const CatalogContext = createContext<CatalogState | null>(null);
-const cacheKey = '@vagago/catalog:v4';
+const cacheKey = '@vagago/catalog:v5';
 // Listings change rarely; one request per ten minutes keeps the app current without repeat hits.
 const maxAgeMs = 10 * 60 * 1000;
 
@@ -56,8 +56,9 @@ function toStay(row: ListingRow): Stay | null {
     setting: row.area,
     area: row.area,
     stayStyle: row.stay_style,
-    capacity: Math.max(...rooms.map((room) => room.max_guests)),
-    bedrooms: Math.max(...rooms.map((room) => room.bedrooms)),
+    // A group can book several rooms together, so the stay fits everyone its rooms fit.
+    capacity: rooms.reduce((sum, room) => sum + room.max_guests, 0),
+    bedrooms: rooms.reduce((sum, room) => sum + room.bedrooms, 0),
     nightlyRate: cheapest.base_rate_paise / 100,
     compareAtRate: cheapest.compare_at_paise ? cheapest.compare_at_paise / 100 : undefined,
     moods: [],

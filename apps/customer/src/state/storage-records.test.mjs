@@ -131,7 +131,7 @@ test('saving requires the option to belong to the property and support the budge
 test('changing property clears its accommodation while atomic property and option selection is preserved', () => {
   const plan = { ...defaults, stayId: 'fern-house', roomOptionId: 'fern-house-standard', roomCount: 1 };
   assert.deepEqual(mergeEscapeDraft(plan, { stayId: 'cloudline-cabin' }), {
-    ...plan, stayId: 'cloudline-cabin', roomOptionId: null,
+    ...plan, stayId: 'cloudline-cabin', roomOptionId: null, roomOptionIds: [],
   });
   assert.equal(mergeEscapeDraft(plan, { stayId: null }).roomOptionId, null);
   assert.equal(mergeEscapeDraft(plan, { guests: 3 }).roomOptionId, 'fern-house-standard');

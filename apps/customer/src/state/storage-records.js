@@ -107,6 +107,7 @@ export function mergeEscapeDraft(draft, patch) {
     // A selection belongs to one property. An atomic property + option change
     // is allowed, while switching only the property drops the old selection.
     next.roomOptionId = patch.roomOptionId ?? null;
+    next.roomOptionIds = patch.roomOptionIds ?? [];
     next.roomCount = patch.roomCount ?? 1;
   }
   return next;

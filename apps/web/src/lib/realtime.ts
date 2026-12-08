@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { upsertReservation, type Reservation } from './data';
+import { refreshReservation, upsertReservation, type Reservation } from './data';
 import { supabase } from './supabase';
 
 // One subscription for the whole dashboard. New and changed bookings are patched into the
@@ -12,6 +12,8 @@ export function useReservationStream(enabled: boolean, onNewBooking: (booking: R
         if (payload.eventType === 'DELETE') return;
         const row = payload.new as Reservation;
         void upsertReservation(row);
+        // Fetch the rooms and payments too: a guest saying they paid shows up as an update.
+        void refreshReservation(row.id);
         if (payload.eventType === 'INSERT') onNewBooking(row);
       })
       .subscribe();

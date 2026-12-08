@@ -12,6 +12,8 @@ export type EscapeDraft = {
   query: string;
   stayId: string | null;
   roomOptionId?: string | null;
+  // Every room picked for this booking; a group can take several rooms of one stay.
+  roomOptionIds?: string[];
   roomCount?: number;
 };
 export type RoomOption = {

@@ -9,6 +9,8 @@ export type Booking = {
   reference: string;
   stayId: string;
   roomOptionId: string;
+  // Every room in the booking (the first is roomOptionId).
+  roomOptionIds: string[];
   checkIn: string;
   checkOut: string;
   guests: number;
@@ -20,9 +22,12 @@ export type Booking = {
   guest: BookingGuest;
   status: BookingStatus;
   createdAt: string;
+  // The booking fee paid by UPI: none yet, sent by the guest and waiting for us to check, received, or not found.
+  feePayment: FeePayment;
 };
+export type FeePayment = { status: 'none' | 'pending' | 'succeeded' | 'failed'; reference: string | null };
 export type NewBooking = {
-  roomOptionId: string;
+  roomOptionIds: string[];
   checkIn: string;
   checkOut: string;
   guests: number;
@@ -47,24 +52,34 @@ type BookingsState = {
   cancelBooking: (id: string) => Promise<void>;
   refresh: () => Promise<void>;
   getAddress: (id: string) => Promise<ExactAddress | null>;
+  submitFeePayment: (id: string, reference: string) => Promise<void>;
 };
 
 const BookingsContext = createContext<BookingsState | null>(null);
-const cacheKey = '@vagago/reservations:v3';
+const cacheKey = '@vagago/reservations:v4';
 const addressKey = '@vagago/addresses:v1';
 // Bookings only change when the guest or the property acts, so refetch at most once a minute.
 const minRefreshMs = 60 * 1000;
-const columns = 'id, reference, property_id, room_type_id, check_in, check_out, guests, nights, total_paise, discount_paise, booking_fee_paise, offer_code, guest_name, guest_phone, guest_email, status, created_at';
+const columns = 'id, reference, property_id, room_type_id, check_in, check_out, guests, nights, total_paise, discount_paise, booking_fee_paise, offer_code, guest_name, guest_phone, guest_email, status, created_at, reservation_rooms (room_type_id), payments (provider, status, provider_reference, created_at)';
 
 type ReservationRow = {
   id: string; reference: string; property_id: string; room_type_id: string; check_in: string; check_out: string;
   guests: number; nights: number | null; total_paise: number; discount_paise: number | null; booking_fee_paise: number | null; offer_code: string | null; guest_name: string; guest_phone: string; guest_email: string | null;
   status: BookingStatus; created_at: string;
+  reservation_rooms?: { room_type_id: string }[];
+  payments?: { provider: string; status: FeePayment['status']; provider_reference: string | null; created_at: string }[];
 };
+
+function feePaymentOf(row: ReservationRow): FeePayment {
+  const latest = (row.payments ?? []).filter((payment) => payment.provider === 'upi').sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+  return latest ? { status: latest.status, reference: latest.provider_reference } : { status: 'none', reference: null };
+}
 
 function toBooking(row: ReservationRow): Booking {
   return {
     id: row.id, reference: row.reference, stayId: row.property_id, roomOptionId: row.room_type_id,
+    roomOptionIds: row.reservation_rooms?.length ? row.reservation_rooms.map((room) => room.room_type_id) : [row.room_type_id],
+    feePayment: feePaymentOf(row),
     checkIn: row.check_in, checkOut: row.check_out, guests: row.guests, nights: row.nights ?? 0, total: row.total_paise / 100,
     discount: (row.discount_paise ?? 0) / 100, fee: (row.booking_fee_paise ?? 0) / 100, offerCode: row.offer_code ?? null,
     guest: { fullName: row.guest_name, mobile: row.guest_phone, email: row.guest_email ?? '' },
@@ -80,7 +95,7 @@ const friendlyErrors: Record<string, string> = {
 function bookingError(message: string) {
   const known = Object.keys(friendlyErrors).find((key) => message.includes(key));
   if (known) return friendlyErrors[known];
-  if (/fits up to|past|one year ahead|1 to 30 nights|offer/i.test(message)) return message;
+  if (/fit up to|fits up to|past|one year ahead|1 to 30 nights|offer|rooms/i.test(message)) return message;
   return 'Couldn’t confirm your booking. Check your connection and try again.';
 }
 
@@ -131,13 +146,13 @@ export function BookingsProvider({ children }: { children: ReactNode }) {
 
   const createBooking = useCallback(async (input: NewBooking) => {
     await ensureSession();
-    const { data, error } = await supabase.rpc('create_reservation', {
-      p_room_type_id: input.roomOptionId, p_check_in: input.checkIn, p_check_out: input.checkOut, p_guests: input.guests,
+    const { data, error } = await supabase.rpc('create_booking', {
+      p_room_type_ids: input.roomOptionIds, p_check_in: input.checkIn, p_check_out: input.checkOut, p_guests: input.guests,
       p_guest_name: input.guest.fullName, p_guest_phone: input.guest.mobile, p_guest_email: input.guest.email || undefined,
       p_offer_code: input.offerCode ?? undefined,
     });
     if (error || !data) throw new Error(bookingError(error?.message ?? ''));
-    const booking = toBooking(data as unknown as ReservationRow);
+    const booking = { ...toBooking(data as unknown as ReservationRow), roomOptionIds: input.roomOptionIds };
     setBookings((previous) => {
       const next = [...previous, booking].sort((a, b) => a.checkIn.localeCompare(b.checkIn));
       writeCache(cacheKey, next);
@@ -151,7 +166,7 @@ export function BookingsProvider({ children }: { children: ReactNode }) {
     if (error || !data) throw new Error('Couldn’t cancel this booking. Please try again.');
     const updated = toBooking(data as unknown as ReservationRow);
     setBookings((previous) => {
-      const next = previous.map((booking) => booking.id === id ? updated : booking);
+      const next = previous.map((booking) => booking.id === id ? { ...updated, roomOptionIds: booking.roomOptionIds, feePayment: booking.feePayment } : booking);
       writeCache(cacheKey, next);
       return next;
     });
@@ -173,9 +188,21 @@ export function BookingsProvider({ children }: { children: ReactNode }) {
     return address;
   }, []);
 
+  // The guest tells us they paid the booking fee in their UPI app; we check it arrived.
+  const submitFeePayment = useCallback(async (id: string, reference: string) => {
+    const { data, error } = await supabase.rpc('submit_booking_fee_payment', { p_reservation_id: id, p_reference: reference.trim() || undefined });
+    if (error || !data) throw new Error(error?.message.includes('UPI reference') || error?.message.includes('already used') ? error.message : 'Couldn’t save your payment. Check your connection and try again.');
+    const payment = data as unknown as { status: FeePayment['status']; provider_reference: string | null };
+    setBookings((previous) => {
+      const next = previous.map((booking) => booking.id === id ? { ...booking, feePayment: { status: payment.status, reference: payment.provider_reference } } : booking);
+      writeCache(cacheKey, next);
+      return next;
+    });
+  }, []);
+
   const refresh = useCallback(() => fetchBookings(false), [fetchBookings]);
-  const value = useMemo(() => ({ ready, bookings, createBooking, cancelBooking, refresh, getAddress }),
-    [ready, bookings, createBooking, cancelBooking, refresh, getAddress]);
+  const value = useMemo(() => ({ ready, bookings, createBooking, cancelBooking, refresh, getAddress, submitFeePayment }),
+    [ready, bookings, createBooking, cancelBooking, refresh, getAddress, submitFeePayment]);
   return <BookingsContext value={value}>{children}</BookingsContext>;
 }
 

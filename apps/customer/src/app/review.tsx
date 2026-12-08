@@ -16,7 +16,8 @@ import { useAccount } from '@/state/account-context';
 import { availableOffers, bookingFee, discountFor, type Offer } from '@/data/offers';
 import { money } from '@/data/stays';
 import { useStays } from '@/state/catalog-context';
-import { getRoomOptions } from '@/data/room-options';
+import { pickedRooms, roomsCapacity, roomsRate } from '@/data/room-options';
+import { useUpiPayee } from '@/lib/upi';
 import { colors, fonts } from '@/theme';
 
 const input = { minHeight: 52, borderWidth: 1, borderRadius: 11, paddingHorizontal: 14, paddingVertical: 13, color: colors.ink, fontFamily: fonts.regular, fontSize: 14 } as const;
@@ -50,9 +51,10 @@ export default function Review() {
   const editGuest = (patch: Parameters<typeof updateBookingGuest>[0]) => { setEditingGuest(true); updateBookingGuest(patch); };
 
   const stay = stays.find((item) => item.id === draft.stayId);
-  const room = stay ? getRoomOptions(stay).find((option) => option.id === draft.roomOptionId) : undefined;
+  const rooms = stay ? pickedRooms(stay, draft.roomOptionIds?.length ? draft.roomOptionIds : draft.roomOptionId ? [draft.roomOptionId] : []) : [];
   const valid = validateGetawayDraft(draft).valid;
-  const estimate = room ? estimateStaySubtotal(room.nightlyRate, draft.checkIn, draft.checkOut) : null;
+  const estimate = rooms.length ? estimateStaySubtotal(roomsRate(rooms), draft.checkIn, draft.checkOut) : null;
+  const payee = useUpiPayee();
   const offer: Offer | null = offers.find((item) => item.code === offerCode) ?? null;
   const discount = estimate ? discountFor(estimate.subtotal, offer) : 0;
   const total = estimate ? estimate.subtotal - discount + bookingFee : 0;
@@ -60,7 +62,7 @@ export default function Review() {
 
   if (!stay) return <Page><Stack.Screen options={{ title: 'Booking details' }} /><EmptyState title="Choose a stay first" body="Find your accommodation in Vagamon to start your booking." action="Find a stay" onAction={() => router.replace('/')} icon="search" /></Page>;
   if (!valid) return <Page><Stack.Screen options={{ title: 'Booking details' }} /><EmptyState title="Check your booking details" body="Choose valid travel dates and guests to continue with your booking." action="Edit dates and guests" onAction={editDates} icon="calendar" /></Page>;
-  if (!room || !estimate || draft.roomCount !== 1 || room.capacity < draft.guests) return <Page><Stack.Screen options={{ title: 'Booking details' }} /><EmptyState title="Choose your accommodation" body="Select accommodation with enough space for everyone." action="View accommodation" onAction={() => router.replace(`/stay/${stay.id}`)} icon="bed" /></Page>;
+  if (!rooms.length || !estimate || roomsCapacity(rooms) < draft.guests) return <Page><Stack.Screen options={{ title: 'Booking details' }} /><EmptyState title="Choose your rooms" body={`Pick rooms with space for all ${draft.guests} guests. You can book more than one room.`} action="Choose rooms" onAction={() => router.replace(`/stay/${stay.id}`)} icon="bed" /></Page>;
 
   const confirmBooking = async () => {
     if (confirming) return;
@@ -78,10 +80,11 @@ export default function Review() {
     setConfirming(true);
     setBookingError(null);
     try {
-      const booking = await createBooking({ roomOptionId: room.id, checkIn: draft.checkIn, checkOut: draft.checkOut, guests: draft.guests, guest, offerCode: offer?.code ?? null });
-      updateDraft({ stayId: null, roomOptionId: null });
+      const booking = await createBooking({ roomOptionIds: rooms.map((item) => item.id), checkIn: draft.checkIn, checkOut: draft.checkOut, guests: draft.guests, guest, offerCode: offer?.code ?? null });
+      updateDraft({ stayId: null, roomOptionId: null, roomOptionIds: [] });
       router.dismissAll();
-      router.push({ pathname: '/booking/[id]', params: { id: booking.id, confirmed: '1' } });
+      // With a UPI ID set up, the booking page opens straight on the ₹249 payment.
+      router.push({ pathname: '/booking/[id]', params: { id: booking.id, confirmed: '1', ...(payee ? { pay: '1' } : {}) } });
     } catch (error) {
       setBookingError(error instanceof Error ? error.message : 'Couldn’t confirm your booking. Please try again.');
       setConfirming(false);
@@ -94,7 +97,7 @@ export default function Review() {
       <View style={{ borderWidth: 1, borderColor: colors.stone, borderRadius: 16, padding: 14, gap: 12 }}>
         <View style={{ flexDirection: 'row', gap: 13, alignItems: 'center' }}>
           <Image source={stay.thumbnail} cachePolicy="memory-disk" style={{ width: 84, height: 90, borderRadius: 11 }} contentFit="cover" accessibilityLabel={`${stay.name} photo`} />
-          <View style={{ flex: 1, gap: 4 }}><AppText style={{ fontSize: 10, color: colors.fern }}>{stay.area}, Vagamon</AppText><Heading size={17}>{stay.name}</Heading><AppText style={{ fontSize: 12, color: colors.fern }}>{room.name} · {room.beds}</AppText></View>
+          <View style={{ flex: 1, gap: 4 }}><AppText style={{ fontSize: 10, color: colors.fern }}>{stay.area}, Vagamon</AppText><Heading size={17}>{stay.name}</Heading><AppText style={{ fontSize: 12, color: colors.fern }}>{rooms.length === 1 ? `${rooms[0].name} · ${rooms[0].beds}` : `${rooms.length} rooms: ${rooms.map((item) => item.name).join(' + ')}`}</AppText></View>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1, borderColor: colors.stone, paddingTop: 12 }}>
           <View style={{ flex: 1, gap: 3 }}><AppText style={{ fontSize: 11, color: colors.fern }}>Check-in</AppText><AppText selectable style={{ fontSize: 13, fontFamily: fonts.semibold }}>{formatDate(draft.checkIn)}</AppText></View>
@@ -143,11 +146,14 @@ export default function Review() {
 
       <View style={{ gap: 13, paddingTop: 22, borderTopWidth: 1, borderColor: colors.stone }}>
         <Heading size={18}>Price details</Heading>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}><AppText style={{ fontSize: 13 }}>{money(room.nightlyRate)} × {estimate.nights} {estimate.nights === 1 ? 'night' : 'nights'}</AppText><AppText selectable style={{ fontSize: 13 }}>{money(estimate.subtotal)}</AppText></View>
+        {rooms.map((item) => <View key={item.id} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+          <AppText style={{ fontSize: 13, flexShrink: 1 }}>{rooms.length > 1 ? `${item.name}, ` : ''}{money(item.nightlyRate)} × {estimate.nights} {estimate.nights === 1 ? 'night' : 'nights'}</AppText>
+          <AppText selectable style={{ fontSize: 13 }}>{money(item.nightlyRate * estimate.nights)}</AppText>
+        </View>)}
         {offer ? <Animated.View key={offer.code} entering={FadeIn.duration(260)} exiting={FadeOut.duration(160)} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}><AppText style={{ fontSize: 13, color: colors.save }}>{offer.title}</AppText><AppText selectable style={{ fontSize: 13, color: colors.save, fontFamily: fonts.semibold }}>− {money(discount)}</AppText></Animated.View> : null}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}><AppText style={{ fontSize: 13 }}>Booking fee <AppText style={{ fontSize: 12, color: colors.action, fontFamily: fonts.semibold }}>flat</AppText></AppText><AppText selectable style={{ fontSize: 13 }}>{money(bookingFee)}</AppText></View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, borderTopWidth: 1, borderColor: colors.stone, paddingTop: 12 }}><AppText style={{ fontSize: 14, fontFamily: fonts.bold }}>Total</AppText><AppText selectable style={{ fontSize: 15, fontFamily: fonts.bold }}>{money(total)}</AppText></View>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}><AppText style={{ fontSize: 13, fontFamily: fonts.semibold, color: colors.action }}>Pay now (booking fee)</AppText><AppText selectable style={{ fontSize: 13, fontFamily: fonts.bold, color: colors.action }}>{money(bookingFee)}</AppText></View>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}><AppText style={{ fontSize: 13, fontFamily: fonts.semibold, color: colors.action }}>Pay now {payee ? 'by UPI' : '(booking fee)'}</AppText><AppText selectable style={{ fontSize: 13, fontFamily: fonts.bold, color: colors.action }}>{money(bookingFee)}</AppText></View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}><AppText style={{ fontSize: 13, fontFamily: fonts.semibold, color: colors.save }}>Pay at the stay <AppText style={{ fontSize: 12, fontFamily: fonts.regular, color: colors.fern }}>UPI, card or cash</AppText></AppText><AppText selectable style={{ fontSize: 13, fontFamily: fonts.bold, color: colors.save }}>{money(total - bookingFee)}</AppText></View>
         <AppText style={{ fontSize: 11, lineHeight: 18, color: colors.fern }}>Taxes and fees, if any, are added by the property at check-in.</AppText>
       </View>
@@ -170,7 +176,7 @@ export default function Review() {
         </View>
       </Animated.View>
       {bookingError ? <AppText selectable style={{ color: colors.error, fontSize: 12, lineHeight: 18 }}>{bookingError}</AppText> : null}
-      <Button label={confirming ? 'Confirming…' : 'Confirm booking'} tone="book" icon={confirming ? null : 'check'} disabled={confirming} onPress={() => void confirmBooking()} />
+      <Button label={confirming ? 'Booking…' : payee ? `Pay ${money(bookingFee)} & book` : 'Confirm booking'} tone="book" icon={confirming ? null : 'check'} disabled={confirming} onPress={() => void confirmBooking()} />
     </View>
   </KeyboardAvoidingView>;
 }

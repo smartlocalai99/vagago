@@ -178,9 +178,47 @@ export async function saveAmenities(propertyId: string, previous: string[], next
 }
 
 // ---------- Bookings ----------
-export const reservationColumns = 'id, reference, property_id, room_type_id, check_in, check_out, nights, guests, total_paise, status, payment_status, guest_name, guest_phone, guest_email, special_requests, created_at, cancelled_at, cancellation_reason';
+export const reservationColumns = 'id, reference, property_id, room_type_id, check_in, check_out, nights, guests, total_paise, booking_fee_paise, status, payment_status, guest_name, guest_phone, guest_email, special_requests, created_at, cancelled_at, cancellation_reason, reservation_rooms (room_types (name)), payments (id, provider, status, provider_reference, amount_paise, created_at)';
+export type FeePaymentRow = Pick<Tables['payments']['Row'], 'id' | 'provider' | 'status' | 'provider_reference' | 'amount_paise' | 'created_at'>;
 export type Reservation = Pick<ReservationRow, 'id' | 'reference' | 'property_id' | 'room_type_id' | 'check_in' | 'check_out' | 'nights' | 'guests'
-  | 'total_paise' | 'status' | 'payment_status' | 'guest_name' | 'guest_phone' | 'guest_email' | 'special_requests' | 'created_at' | 'cancelled_at' | 'cancellation_reason'>;
+  | 'total_paise' | 'booking_fee_paise' | 'status' | 'payment_status' | 'guest_name' | 'guest_phone' | 'guest_email' | 'special_requests' | 'created_at' | 'cancelled_at' | 'cancellation_reason'>
+  & { reservation_rooms?: { room_types: { name: string } | null }[]; payments?: FeePaymentRow[] };
+
+// The guest's latest UPI booking-fee payment, if they have told us they paid.
+export const feePaymentOf = (booking: Reservation) => (booking.payments ?? [])
+  .filter((payment) => payment.provider === 'upi').sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+
+// One booking with its rooms and payments (realtime events carry only the bare row).
+export async function refreshReservation(id: string) {
+  const { data } = await supabase.from('reservations').select(reservationColumns).eq('id', id).maybeSingle();
+  if (data) await upsertReservation(data as unknown as Reservation);
+  return data as unknown as Reservation | null;
+}
+
+// An admin saw the ₹249 arrive (succeeded) or could not find it (failed).
+export async function setFeePaymentStatus(reservationId: string, paymentId: string, status: 'succeeded' | 'failed') {
+  unwrap(await supabase.from('payments').update({ status, recorded_by: (await supabase.auth.getUser()).data.user?.id ?? null }).eq('id', paymentId).select('id').single());
+  await refreshReservation(reservationId);
+}
+
+// ---------- Settings ----------
+// Where guests send the booking fee by UPI. Shown to guests in the app.
+export type UpiSettings = { upi_id: string; upi_name: string };
+export function useUpiSettings() {
+  return useSWR('app_settings', async () => {
+    const rows = unwrap(await supabase.from('app_settings').select('key, value'));
+    const value = (key: string) => rows.find((row) => row.key === key)?.value ?? '';
+    return { upi_id: value('upi_id'), upi_name: value('upi_name') } as UpiSettings;
+  });
+}
+export async function saveUpiSettings(next: UpiSettings) {
+  const rows = (Object.entries(next) as [keyof UpiSettings, string][]).map(([key, value]) => ({ key, value: value.trim(), updated_at: new Date().toISOString() }));
+  const keep = rows.filter((row) => row.value);
+  const clear = rows.filter((row) => !row.value).map((row) => row.key);
+  if (keep.length) unwrap(await supabase.from('app_settings').upsert(keep));
+  if (clear.length) unwrap(await supabase.from('app_settings').delete().in('key', clear));
+  await mutate('app_settings', { upi_id: next.upi_id.trim(), upi_name: next.upi_name.trim() }, { revalidate: false });
+}
 
 // Everything from two months back onward, in one request. Realtime keeps it current after that.
 export function useReservations() {

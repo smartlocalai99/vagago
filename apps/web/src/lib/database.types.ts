@@ -36,6 +36,25 @@ export type Database = {
         }
         Relationships: []
       }
+      app_settings: {
+        Row: {
+          key: string
+          updated_at: string
+          value: string
+        }
+        ComputedFields: never
+        Insert: {
+          key: string
+          updated_at?: string
+          value: string
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          value?: string
+        }
+        Relationships: []
+      }
       attractions: {
         Row: {
           id: string
@@ -620,6 +639,40 @@ export type Database = {
           },
         ]
       }
+      reservation_rooms: {
+        Row: {
+          reservation_id: string
+          room_type_id: string
+          subtotal_paise: number
+        }
+        ComputedFields: never
+        Insert: {
+          reservation_id: string
+          room_type_id: string
+          subtotal_paise: number
+        }
+        Update: {
+          reservation_id?: string
+          room_type_id?: string
+          subtotal_paise?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reservation_rooms_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: false
+            referencedRelation: "reservations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reservation_rooms_room_type_id_fkey"
+            columns: ["room_type_id"]
+            isOneToOne: false
+            referencedRelation: "room_types"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reservations: {
         Row: {
           booking_fee_paise: number
@@ -948,6 +1001,56 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      create_booking: {
+        Args: {
+          p_check_in: string
+          p_check_out: string
+          p_guest_email?: string
+          p_guest_name: string
+          p_guest_phone: string
+          p_guests: number
+          p_offer_code?: string
+          p_room_type_ids: string[]
+          p_special_requests?: string
+        }
+        Returns: {
+          booking_fee_paise: number
+          cancellation_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
+          check_in: string
+          check_out: string
+          created_at: string
+          currency: string
+          customer_id: string
+          discount_paise: number
+          guest_email: string | null
+          guest_name: string
+          guest_phone: string
+          guests: number
+          id: string
+          nights: number | null
+          offer_code: string | null
+          payment_method: Database["public"]["Enums"]["payment_method"]
+          payment_status: Database["public"]["Enums"]["payment_status"]
+          property_id: string
+          reference: string
+          room_type_id: string
+          special_requests: string | null
+          status: Database["public"]["Enums"]["reservation_status"]
+          subtotal_paise: number
+          taxes_paise: number
+          total_paise: number
+          units: number
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "reservations"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       create_reservation: {
         Args: {
           p_check_in: string
@@ -1022,6 +1125,25 @@ export type Database = {
           p_room_type_id: string
         }
         Returns: number
+      }
+      submit_booking_fee_payment: {
+        Args: { p_reference?: string; p_reservation_id: string }
+        Returns: {
+          amount_paise: number
+          created_at: string
+          id: string
+          provider: string
+          provider_reference: string | null
+          recorded_by: string | null
+          reservation_id: string
+          status: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "payments"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       update_reservation_status: {
         Args: {

@@ -49,7 +49,7 @@ export default function SearchScreen() {
       scroll.current?.scrollTo({ y: 0, animated: true });
       return;
     }
-    const next = { ...criteria, stayId: editingBooking ? draft.stayId : null, roomOptionId: editingBooking ? draft.roomOptionId : null, roomCount: 1 };
+    const next = { ...criteria, stayId: editingBooking ? draft.stayId : null, roomOptionId: editingBooking ? draft.roomOptionId : null, roomOptionIds: editingBooking ? draft.roomOptionIds : [], roomCount: 1 };
     updateDraft(next);
     if (editingBooking) router.dismissTo('/review');
     else router.dismissTo('/');
