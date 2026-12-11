@@ -20,8 +20,9 @@
       "package": "com.vagago.customer",
       "predictiveBackGestureEnabled": true,
       "adaptiveIcon": {
-        "foregroundImage": "./assets/icon.png",
-        "backgroundColor": "#183E34"
+        "foregroundImage": "./assets/android-adaptive-foreground.png",
+        "monochromeImage": "./assets/android-adaptive-monochrome.png",
+        "backgroundColor": "#073728"
       },
       "blockedPermissions": [
         "android.permission.ACCESS_COARSE_LOCATION",
