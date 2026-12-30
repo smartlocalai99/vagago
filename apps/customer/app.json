@@ -13,6 +13,7 @@
         "usesNonExemptEncryption": false
       },
       "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "The Razorpay payment screen may ask for your photos, for example to read a saved payment QR code. VagaGo doesn't access your photos otherwise.",
         "LSApplicationQueriesSchemes": ["tez", "phonepe", "paytmmp", "credpay", "bhim", "amazonpay", "mobikwik", "in.fampay.app", "navi", "kiwi", "payzapp", "slice-upi", "myjio", "whatsapp"]
       }
     },
