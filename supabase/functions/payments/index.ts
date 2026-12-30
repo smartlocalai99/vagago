@@ -74,6 +74,9 @@ export default {
     };
 
     try {
+      // The app calls this when the booking screen opens so the function is awake before "Pay" is tapped.
+      if (action === 'ping') return reply({ ok: true });
+
       if (action === 'start') {
         if (!userId) return fail('Sign in to book', 401);
         if (!paymentsConfigured()) return fail('Online payment is being set up. Please try again in a little while.', 503);
@@ -86,8 +89,8 @@ export default {
         if (error || !data) return fail(error?.message ?? 'Couldn’t hold these rooms. Please try again.');
         const reservation = data as Reservation;
         try {
-          const order = await openOrder(reservation);
-          return reply({ reservation, checkout: checkoutFor(reservation, order, await stayName(reservation.property_id)) });
+          const [order, name] = await Promise.all([openOrder(reservation), stayName(reservation.property_id)]);
+          return reply({ reservation, checkout: checkoutFor(reservation, order, name) });
         } catch (caught) {
           // No payment can happen without an order: release the hold straight away.
           await admin.from('reservations').update({ status: 'expired' }).eq('id', reservation.id).eq('status', 'pending_payment');
@@ -107,8 +110,11 @@ export default {
         if (!live(reservation)) return fail('Your rooms are no longer held. Start the booking again.', 409, { status: 'expired' });
         const { data: payment } = await admin.from('payments').select('order_id, amount_paise').eq('reservation_id', reservation.id)
           .eq('provider', 'razorpay').not('order_id', 'is', null).order('created_at', { ascending: false }).limit(1).maybeSingle();
-        const order = payment?.order_id ? { id: payment.order_id as string, amount: payment.amount_paise as number, currency: 'INR' } : await openOrder(reservation);
-        return reply({ reservation, checkout: checkoutFor(reservation, order, await stayName(reservation.property_id)) });
+        const [order, name] = await Promise.all([
+          payment?.order_id ? { id: payment.order_id as string, amount: payment.amount_paise as number, currency: 'INR' } : openOrder(reservation),
+          stayName(reservation.property_id),
+        ]);
+        return reply({ reservation, checkout: checkoutFor(reservation, order, name) });
       }
 
       if (action === 'checkout') {
@@ -137,14 +143,15 @@ export default {
         const signature = String(body.razorpay_signature ?? '');
         const { data: record } = await admin.from('payments').select('order_id, reservation_id').eq('order_id', orderId).maybeSingle();
         if (!record) return fail('Payment not found', 404);
-        if (userId) {
-          const { data: own } = await ctx.supabase.from('reservations').select('id').eq('id', record.reservation_id).maybeSingle();
-          if (!own) return fail('Payment not found', 404);
-        }
         // The signature proves Checkout saw this payment; Razorpay's own record is the final word.
-        if (!(await validPaymentSignature(record.order_id as string, paymentId, signature))) return fail('This payment could not be verified.', 400);
-        const payment = await fetchPayment(paymentId);
-        if (payment.order_id !== record.order_id) return fail('This payment could not be verified.', 400);
+        // The three checks are independent, so they run together.
+        const [own, signed, payment] = await Promise.all([
+          userId ? ctx.supabase.from('reservations').select('id').eq('id', record.reservation_id).maybeSingle().then((result) => result.data) : true,
+          validPaymentSignature(record.order_id as string, paymentId, signature),
+          fetchPayment(paymentId).catch(() => null),
+        ]);
+        if (!own) return fail('Payment not found', 404);
+        if (!signed || !payment || payment.order_id !== record.order_id) return fail('This payment could not be verified.', 400);
         const settled = await settlePayment(admin, payment);
         return reply({ status: settled.outcome, reservationId: record.reservation_id });
       }

@@ -38,6 +38,8 @@ export default function Book() {
   const [attempt, setAttempt] = useState<'none' | 'cancelled' | 'failed' | 'verifying'>('none');
   const [now, setNow] = useState(() => Date.now());
   const holdLeft = held ? secondsUntil(held.reservation.hold_expires_at, now) : 0;
+  // Wake the payment server while the guest fills the form, so "Pay" doesn't wait for it to start up.
+  useEffect(() => { void callPayments({ action: 'ping' }, { asGuest: false }).catch(() => undefined); }, []);
   useEffect(() => {
     if (!held) return;
     const timer = setInterval(() => setNow(Date.now()), 1000);

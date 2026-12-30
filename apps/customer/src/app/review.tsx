@@ -17,7 +17,7 @@ import { availableOffers, bookingFee, discountFor, type Offer } from '@/data/off
 import { money } from '@/data/stays';
 import { useStays } from '@/state/catalog-context';
 import { pickedRooms, roomsCapacity, roomsRate } from '@/data/room-options';
-import { handOffCheckout } from '@/lib/payments';
+import { callPayments, handOffCheckout } from '@/lib/payments';
 import { colors, fonts } from '@/theme';
 
 const input = { minHeight: 52, borderWidth: 1, borderRadius: 11, paddingHorizontal: 14, paddingVertical: 13, color: colors.ink, fontFamily: fonts.regular, fontSize: 14 } as const;
@@ -38,6 +38,9 @@ export default function Review() {
   const nameInput = useRef<TextInput>(null);
   const mobileInput = useRef<TextInput>(null);
   const emailInput = useRef<TextInput>(null);
+
+  // Wake the payment server while the guest reads this screen, so "Pay" doesn't wait for it to start up.
+  useEffect(() => { void callPayments({ action: 'ping' }).catch(() => undefined); }, []);
 
   // Fill the guest from the logged-in account so most bookings need no typing at all.
   useEffect(() => {
