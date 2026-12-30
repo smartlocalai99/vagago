@@ -11,6 +11,12 @@ const nextConfig = {
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'https://rjdnsyhvemywztlngqvs.supabase.co',
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? 'sb_publishable_mg5VGqHTS1DW-_DkgdxpOQ_ZNdx3w6r',
   },
+  // Razorpay accepts payments only from the approved website, so the vercel.app address forwards there.
+  async redirects() {
+    return [
+      { source: '/:path*', has: [{ type: 'host', value: 'vagago.vercel.app' }], destination: 'https://www.vagago.in/:path*', permanent: true },
+    ];
+  },
   async headers() {
     return [
       { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },

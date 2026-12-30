@@ -1,6 +1,6 @@
 // Place photos and amenity illustrations are served by the website, so the app and the
 // site always show the same images; expo-image keeps them in its disk cache.
-export const siteUrl = 'https://vagago.vercel.app';
+export const siteUrl = 'https://www.vagago.in';
 
 const photographed = new Set(['vagamon-meadows', 'vagamon-pine-forest', 'vagamon-lake', 'murugan-mala', 'kurisumala', 'thangalpara',
   'marmala-waterfalls', 'illikkal-kallu', 'ilaveezhapoonchira', 'paragliding-point']);

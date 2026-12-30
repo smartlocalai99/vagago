@@ -16,7 +16,7 @@ type Reservation = {
   guest_name: string; guest_phone: string; guest_email: string | null; property_id: string;
 };
 
-const logo = 'https://vagago.vercel.app/icons/icon-192.png';
+const logo = 'https://www.vagago.in/icons/icon-192.png';
 
 const reply = (body: unknown, status = 200) => Response.json(body, { status });
 const fail = (message: string, status = 400, extra: Record<string, unknown> = {}) => reply({ error: message, ...extra }, status);
