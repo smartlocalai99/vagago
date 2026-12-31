@@ -10,9 +10,9 @@ import { useLaunched } from '@/state/launch-context';
 import { colors, fonts } from '@/theme';
 
 const items: Record<string, { label: string; icon: IconName }> = {
-  index: { label: 'Explore', icon: 'search' },
+  index: { label: 'Stays', icon: 'bed' },
   food: { label: 'Food', icon: 'utensils' },
-  bookings: { label: 'Bookings', icon: 'ticket' },
+  rides: { label: 'Rides', icon: 'car' },
   profile: { label: 'Profile', icon: 'user' },
 };
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];

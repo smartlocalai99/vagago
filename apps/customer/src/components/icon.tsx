@@ -1,7 +1,7 @@
 import Svg, { Circle, Path, Polyline } from 'react-native-svg';
 import { colors } from '@/theme';
 
-export type IconName = 'arrow' | 'back' | 'heart' | 'leaf' | 'sun' | 'moon' | 'mountain' | 'compass' | 'calendar' | 'users' | 'search' | 'close' | 'check' | 'pin' | 'plus' | 'minus' | 'sliders' | 'home' | 'coffee' | 'chevron' | 'user' | 'suitcase' | 'sort' | 'bed' | 'info' | 'lock' | 'tag' | 'flame' | 'play' | 'pause' | 'shield' | 'credit-card' | 'mail' | 'phone' | 'ticket' | 'navigation' | 'car' | 'share' | 'image' | 'cash' | 'edit' | 'star' | 'utensils' | 'clock';
+export type IconName = 'arrow' | 'back' | 'heart' | 'leaf' | 'sun' | 'moon' | 'mountain' | 'compass' | 'calendar' | 'users' | 'search' | 'close' | 'check' | 'pin' | 'plus' | 'minus' | 'sliders' | 'home' | 'coffee' | 'chevron' | 'user' | 'suitcase' | 'sort' | 'bed' | 'info' | 'lock' | 'tag' | 'flame' | 'play' | 'pause' | 'shield' | 'credit-card' | 'mail' | 'phone' | 'ticket' | 'navigation' | 'car' | 'share' | 'image' | 'cash' | 'edit' | 'star' | 'utensils' | 'clock' | 'auto' | 'bike' | 'jeep' | 'menu';
 export function Icon({ name, size = 22, color = colors.pine, filled = false }: { name: IconName; size?: number; color?: string; filled?: boolean }) {
   return <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     {name === 'arrow' && <><Path d="M4 12h15M13 5l7 7-7 7" /></>}
@@ -41,6 +41,10 @@ export function Icon({ name, size = 22, color = colors.pine, filled = false }: {
     {name === 'mail' && <Path d="M3 5h18v14H3zM3 5l9 8 9-8" />}
     {name === 'phone' && <Path d="m6 3 4 4-3 3c1 3 4 6 7 7l3-3 4 4-2 3C10 22 2 14 3 5l3-2Z" />}
     {name === 'navigation' && <Path d="m3 11 18-8-8 18-2-8-8-2Z" fill={filled ? color : 'none'} />}
+    {name === 'auto' && <><Path d="M3 16V9a4 4 0 0 1 4-4h7l5 6v5H3ZM3 11h16M10 5v6" /><Circle cx="7" cy="18" r="2" /><Circle cx="16.5" cy="18" r="2" /></>}
+    {name === 'bike' && <><Circle cx="5.5" cy="17" r="3" /><Circle cx="18.5" cy="17" r="3" /><Path d="M5.5 17 9 10h5l4.5 7M9 10 8 7H6m8 3 2-4h3" /></>}
+    {name === 'jeep' && <><Path d="M2 16v-4l2-1 2-5h9l2 5h3a1 1 0 0 1 1 1v4H2ZM6 11h11M11 6v5" /><Circle cx="6.5" cy="17.5" r="2" /><Circle cx="17.5" cy="17.5" r="2" /></>}
+    {name === 'menu' && <Path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01" strokeWidth={2.2} />}
     {name === 'car' && <><Path d="M5 17h14v-5l-2-5H7l-2 5v5ZM3 12h18M5 17v3m14-3v3" /><Circle cx="8" cy="14.5" r="0.8" /><Circle cx="16" cy="14.5" r="0.8" /></>}
     {name === 'share' && <Path d="M12 3v13M7 8l5-5 5 5M5 13v8h14v-8" />}
     {name === 'image' && <><Path d="M3 4h18v16H3z" /><Circle cx="8.5" cy="9" r="1.8" /><Path d="m21 16-5-5-9 9" /></>}

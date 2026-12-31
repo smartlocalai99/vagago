@@ -38,8 +38,8 @@ export default function Bookings() {
     ? 'Book a stay and it will appear here with the exact address and directions.'
     : selected === 'Past' ? 'Your completed stays will appear here.' : 'Bookings you cancel will appear here.';
 
-  return <Page tabs>
-    <Heading size={24}>Bookings</Heading>
+  return <Page>
+    <Heading size={24}>My bookings</Heading>
     <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderColor: colors.stone }}>
       {bookingTabs.map((tab) => <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: selected === tab }} aria-selected={selected === tab} onPress={() => setSelected(tab)} style={{ flex: 1, alignItems: 'center', paddingVertical: 14, borderBottomWidth: 2, borderColor: selected === tab ? colors.pine : 'transparent' }}><AppText style={{ fontFamily: selected === tab ? fonts.bold : fonts.medium, fontSize: 12, color: selected === tab ? colors.pine : colors.fern }}>{tab}</AppText></Pressable>)}
     </View>
