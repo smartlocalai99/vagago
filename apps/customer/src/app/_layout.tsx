@@ -46,6 +46,8 @@ function AppScreens({ storageError, dismissStorageError }: { storageError: strin
         <Stack.Screen name="payment/[id]" options={{ title: 'Payment' }} />
         <Stack.Screen name="booking/[id]" options={{ title: 'Your booking' }} />
         <Stack.Screen name="faq" options={{ title: 'Questions and answers' }} />
+        <Stack.Screen name="deals" options={{ title: '' }} />
+        <Stack.Screen name="restaurant/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="login" options={{ title: 'Log in', presentation: 'modal' }} />
         <Stack.Screen name="support" options={{ title: 'Contact support' }} />
     </Stack>

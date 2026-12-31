@@ -59,7 +59,7 @@ export default function Offers() {
   const today = getTodayInKolkata();
   const lastDay = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0));
   const until = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(lastDay);
-  return <Page tabs>
+  return <Page>
     <Reveal style={{ gap: 4 }}>
       <Heading size={24}>Offers</Heading>
       <AppText style={{ color: colors.fern, fontSize: 13 }}>The best offer is applied for you when you book. One offer per booking.</AppText>

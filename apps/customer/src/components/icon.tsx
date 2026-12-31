@@ -1,7 +1,7 @@
 import Svg, { Circle, Path, Polyline } from 'react-native-svg';
 import { colors } from '@/theme';
 
-export type IconName = 'arrow' | 'back' | 'heart' | 'leaf' | 'sun' | 'moon' | 'mountain' | 'compass' | 'calendar' | 'users' | 'search' | 'close' | 'check' | 'pin' | 'plus' | 'minus' | 'sliders' | 'home' | 'coffee' | 'chevron' | 'user' | 'suitcase' | 'sort' | 'bed' | 'info' | 'lock' | 'tag' | 'flame' | 'play' | 'pause' | 'shield' | 'credit-card' | 'mail' | 'phone' | 'ticket' | 'navigation' | 'car' | 'share' | 'image' | 'cash' | 'edit' | 'star';
+export type IconName = 'arrow' | 'back' | 'heart' | 'leaf' | 'sun' | 'moon' | 'mountain' | 'compass' | 'calendar' | 'users' | 'search' | 'close' | 'check' | 'pin' | 'plus' | 'minus' | 'sliders' | 'home' | 'coffee' | 'chevron' | 'user' | 'suitcase' | 'sort' | 'bed' | 'info' | 'lock' | 'tag' | 'flame' | 'play' | 'pause' | 'shield' | 'credit-card' | 'mail' | 'phone' | 'ticket' | 'navigation' | 'car' | 'share' | 'image' | 'cash' | 'edit' | 'star' | 'utensils' | 'clock';
 export function Icon({ name, size = 22, color = colors.pine, filled = false }: { name: IconName; size?: number; color?: string; filled?: boolean }) {
   return <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     {name === 'arrow' && <><Path d="M4 12h15M13 5l7 7-7 7" /></>}
@@ -27,6 +27,8 @@ export function Icon({ name, size = 22, color = colors.pine, filled = false }: {
     {name === 'user' && <><Circle cx="12" cy="8" r="4" /><Path d="M4 22v-2a8 8 0 0 1 16 0v2" /></>}
     {name === 'suitcase' && <><Path d="M3 7h18v14H3zM8 7V3h8v4M8 7v14m8-14v14" /></>}
     {name === 'sort' && <Path d="M8 3v18m-4-4 4 4 4-4M17 21V3m-4 4 4-4 4 4" />}
+    {name === 'utensils' && <><Path d="M6 2v8a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V2M8 2v20" /><Path d="M18 22V2c-2.2 0-4 2.7-4 6.5V13h4" /></>}
+    {name === 'clock' && <><Circle cx="12" cy="12" r="9" /><Path d="M12 7v5l3 2" /></>}
     {name === 'bed' && <><Path d="M3 18v4m18-4v4M3 10V5h18v5M2 12h20v6H2zM6 8h4m4 0h4" /></>}
     {name === 'info' && <><Circle cx="12" cy="12" r="9" /><Path d="M12 11v6m0-10v.2" /></>}
     {name === 'lock' && <><Path d="M5 10h14v11H5zM8 10V6a4 4 0 0 1 8 0v4M12 14v3" /></>}
